@@ -1,6 +1,9 @@
+import type { Locale } from '@/i18n/config';
 import type { RsvpReportType } from '@/lib/api/types';
 import { DEFAULT_DEMO_EVENT_TYPE_SLUG } from '@/lib/demo/demoEventTypes';
 import { demoEventBasePath } from '@/lib/demo/demoRouting';
+import { SHARE_LOCALE_PARAM } from '@/lib/shareLinks';
+import type { SiteProduct } from '@/lib/site/products';
 
 type RouteQueryValue = string | number | boolean | null | undefined;
 
@@ -45,12 +48,15 @@ export const routes = {
     demoUpload: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/upload`,
     demoGallery: (eventTypeSlug: string) => `/demo/${eventTypeSlug}/tools/gallery`,
     invite: '/invite',
-    // The Save my date editor: a draft, or a new draft from a theme.
+    // The Save my date editor, on a draft.
     saveMyDateEditor: (draftId: string) => `/save-my-date/editor/${draftId}`,
     // The editor, going on to publish as soon as it opens (back from signing in or paying).
     saveMyDateEditorPublish: (draftId: string) => withQuery(`/save-my-date/editor/${draftId}`, { publish: 1 }),
-    saveMyDateEditorStart: (themeSlug: string) => withQuery('/save-my-date/editor', { theme: themeSlug }),
-    saveMyDatePreview: (themeSlug: string) => withQuery('/save-my-date/preview', { theme: themeSlug }),
+    // A design's live demo: today's invitation on a sample event.
+    saveMyDateDemo: (themeSlug: string) => `/save-my-date/demo/${themeSlug}`,
+    // The editor on a design, before signing in, in the language of the page that links to it; then on the started invitation.
+    tryDesign: (slug: string, locale: Locale) => withQuery('/try', { design: slug, [SHARE_LOCALE_PARAM]: locale }),
+    tryTrial: (id: string) => `/try/${id}`,
     home: '/home',
     profile: '/profile',
     // The vendor's page across their events (spec 2026-11-01). /partner redirects here.
@@ -59,6 +65,7 @@ export const routes = {
     businessSection: (section: 'printPrices') => withQuery('/business', { section }),
     events: {
         // run: the wizard run the entry belongs to (see CREATE_EVENT_RUN_PARAM).
+        // product: what the visitor chose on a landing page, one of SITE_PRODUCTS (lib/site/products.ts).
         new: (
             params: {
                 step?: string | null;
@@ -67,6 +74,7 @@ export const routes = {
                 plan?: string | null;
                 option?: string | null;
                 code?: string | null;
+                product?: SiteProduct | null;
             } = {},
         ) => withQuery('/events/new', params),
         manage: (eventId: string, params: { tab?: ManageTab | null; section?: string | null; cancelled?: boolean | null } = {}) =>
@@ -88,8 +96,9 @@ export const routes = {
         tools: {
             // Only redirects now (KAN-227): hosts land on manage?tab=rsvp. Kept for old links.
             rsvp: (eventId: string) => `${eventBasePath(eventId)}/tools/rsvp`,
-            rsvpSubmit: (eventId: string, attending?: 'attending' | 'not-attending' | null) =>
-                withQuery(`${eventBasePath(eventId)}/tools/rsvp/submit`, { attending }),
+            // session: open the form on that session's question (Today's schedule's RSVP button).
+            rsvpSubmit: (eventId: string, attending?: 'attending' | 'not-attending' | null, params: { session?: string | null } = {}) =>
+                withQuery(`${eventBasePath(eventId)}/tools/rsvp/submit`, { attending, ...params }),
             gallery: (eventId: string) => `${eventBasePath(eventId)}/tools/gallery`,
             playlist: (eventId: string) => `${eventBasePath(eventId)}/tools/playlist`,
             quiz: (eventId: string) => `${eventBasePath(eventId)}/tools/quiz`,
@@ -106,9 +115,19 @@ export const routes = {
         // The .ics file for one calendar entry; no session = the event's own date.
         calendar: (eventId: string, session?: string | null) => withQuery(`${eventBasePath(eventId)}/calendar`, { session }),
         location: (eventId: string, role?: 'main' | 'secondary' | null) => `${eventBasePath(eventId)}/location${role ? `/${role}` : ''}`,
-        // compose: opens the composer in that mode (lib/announcementComposer.ts).
-        feed: (eventId: string, params: { post?: string | null; sheet?: 'role' | null; compose?: 'announcement' | null } = {}) =>
-            withQuery(`${eventBasePath(eventId)}/feed`, params),
+        // compose: opens the composer in that mode (lib/announcementComposer.ts). edit: opens edit mode (lib/feedEditLink.ts).
+        // view: opens that mode (lib/feedMode.ts). section: scrolls to that section once it's drawn (KAN-320).
+        feed: (
+            eventId: string,
+            params: {
+                post?: string | null;
+                sheet?: 'role' | null;
+                compose?: 'announcement' | null;
+                edit?: 'blocks' | null;
+                view?: 'invitation' | 'feed' | null;
+                section?: string | null;
+            } = {},
+        ) => withQuery(`${eventBasePath(eventId)}/feed`, params),
         settingsAddons: (eventId: string, { add }: { add?: string | null } = {}) =>
             withQuery(`${eventBasePath(eventId)}/settings/addons`, { [ADDONS_PRESELECT_PARAM]: add }),
         // code: the plan (upgrade) or paid service (storage); option: the upgrade's or extension's coverage option id.
@@ -118,11 +137,12 @@ export const routes = {
         checkoutCancelled: (eventId: string) => `${eventBasePath(eventId)}/checkout/cancelled`,
     },
     admin: '/admin',
-    // Admin only, and only where Save my date shows (lib/saveMyDateRelease.ts).
+    // Admin only.
     saveMyDateAdmin: {
         root: '/admin/save-my-date',
         themes: '/admin/save-my-date/themes',
-        themeEditor: (themeId: string) => `/admin/save-my-date/themes/${themeId}/editor`,
+        // The one theme editor: the theme on a sample feed, with its design at the side.
+        themeFeed: (themeId: string) => `/admin/save-my-date/themes/${themeId}/feed`,
         fonts: '/admin/save-my-date/fonts',
         fontPairings: '/admin/save-my-date/font-pairings',
         texts: '/admin/save-my-date/texts',
@@ -139,9 +159,12 @@ export const routes = {
     },
     // Public.
     contact: '/contact',
-    inviteToken: (token: string) => `/invite/${token}`,
+    // next: a page of the event to land on after joining (KAN-246); followed only inside that event.
+    inviteToken: (token: string, params: { next?: string | null } = {}) => withQuery(`/invite/${token}`, params),
     // The page a scanned event code opens. choice opens one of its forms straight away.
     qrCode: (token: string, params: { choice?: 'upload' } = {}) => withQuery(`/q/${token}`, params),
+    // A join link's feed for a guest with no account (KAN-246).
+    qrFeed: (token: string) => `/q/${token}/feed`,
     // Public: where a gift card's QR leads.
     giftClaim: (token: string) => `/gift/${token}`,
     auth: {

@@ -4,6 +4,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useImageDropInput } from '@/hooks/useImageDropInput';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { cn } from '@/lib/utils';
@@ -60,10 +61,9 @@ export function ImageDropInput({ name, accept, required, disabled: disabledProp 
                         <span className="text-sm font-medium text-ink">{t('add')}</span>
                     </>
                 )}
-                <input
+                <MediaFileInput
                     ref={inputRef}
                     name={name}
-                    type="file"
                     accept={accept}
                     required={required}
                     disabled={disabled}

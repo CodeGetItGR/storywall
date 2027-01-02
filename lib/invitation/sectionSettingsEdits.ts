@@ -1,9 +1,10 @@
 import type { Draft } from 'immer';
 
+import { isSameColor } from '@/lib/colorCircles';
 import type { ContactLinkKey } from '@/lib/invitation/contactLinks';
 import { applyDateLanguage, type DateLanguage } from '@/lib/invitation/dateDisplay';
 import { moveById } from '@/lib/invitation/listEdits';
-import { DATE_DISPLAY_STYLES, type InvitationSection, type SectionType } from '@/lib/invitation/sections';
+import { DATE_DISPLAY_STYLES, type GraduatesStyle, type InvitationSection, type SectionType } from '@/lib/invitation/sections';
 import { type DocumentRecipe, editSection, editSectionData, type SectionData, type StylePatch, writeStyle } from '@/lib/invitation/sectionSettings';
 import { upgradeProgramStyle } from '@/lib/invitation/sectionStyleFields';
 
@@ -15,6 +16,12 @@ export type DateLayout = (typeof DATE_DISPLAY_STYLES)[number];
 export function setDateLayout(id: string, layout: DateLayout): DocumentRecipe {
     return editSectionData(id, 'date', (data) => {
         data.displayStyle = layout;
+    });
+}
+
+export function setGraduatesStyle(id: string, style: GraduatesStyle): DocumentRecipe {
+    return editSectionData(id, 'graduates', (data) => {
+        data.style = style;
     });
 }
 
@@ -177,9 +184,15 @@ export function setWelcomeEnabled(id: string, enabled: boolean): DocumentRecipe 
 // Dress code colours.
 export const MAX_DRESS_CODE_COLORS = 12;
 
+// The colours with one more: each once, up to the most a section holds.
+export function withDressCodeColor(colors: readonly string[], color: string): string[] {
+    const isFull = colors.length >= MAX_DRESS_CODE_COLORS;
+    return isFull || colors.some((item) => isSameColor(item, color)) ? [...colors] : [...colors, color];
+}
+
 export function addDressCodeColor(id: string, color: string): DocumentRecipe {
     return editSectionData(id, 'dressCode', (data) => {
-        if (data.colors.length < MAX_DRESS_CODE_COLORS) data.colors.push(color);
+        data.colors = withDressCodeColor(data.colors, color);
     });
 }
 

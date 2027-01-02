@@ -2,7 +2,8 @@
 import type { SetupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PlaylistSuggestionResponseDto, QrLinkResponseDto, QrTargetType, WishbookEntryResponseDto } from '@/lib/api/types';
+import type { PlanTierResponseDto, PlaylistSuggestionResponseDto, QrLinkResponseDto, QrTargetType, WishbookEntryResponseDto } from '@/lib/api/types';
+import type { DemoSession } from '@/lib/demo/demoSession';
 import { buildWishFormData } from '@/lib/wishbook/voice';
 
 // Proves a demo session never sends anything to the backend except the snapshot and /api/config:
@@ -15,6 +16,7 @@ type Recorded = { method: string; url: string };
 let server: SetupServer;
 let left: Recorded[] = [];
 let blockedHeader = '';
+let demoSession: DemoSession;
 
 async function send(method: string, path: string, body?: unknown, base = API): Promise<Response> {
     const init: RequestInit = { method };
@@ -26,7 +28,7 @@ async function send(method: string, path: string, body?: unknown, base = API): P
     try {
         return await fetch(`${base}${path}`, init);
     } catch {
-        // A passthrough request has no real server to reach in tests.
+        // A request that gets through has no network to reach in tests.
         return new Response(null, { status: 599 });
     }
 }
@@ -101,8 +103,19 @@ beforeAll(async () => {
         createdAt: snapshot.snapshotAt,
         deletedAt: null,
     });
+    snapshot.feedLayout = {
+        themeSlug: 'olive',
+        revision: 3,
+        document: { sections: [] },
+        design: null,
+        imageUrls: { 'med-1': 'https://r2.test/med-1.webp' },
+        updatedAt: snapshot.snapshotAt,
+    };
+    snapshot.invitationFonts = [{ key: 'olive', familyName: 'Olive Script', fallback: 'serif', url: 'https://r2.test/olive.woff2' }];
+    snapshot.typographyPresets = [{ id: 'preset-1', name: 'Olive', titleFont: 'gfs_didot', bodyFont: 'manrope', buttonFont: null }];
     snapshot.playlistSuggestions = [song('sug-low', 'One more', 1), song('sug-top', 'First dance', 5)];
-    const session = createDemoSession('WEDDING', rebaseSnapshot(snapshot), 'v1', 'Free');
+    const session = createDemoSession('WEDDING', rebaseSnapshot(snapshot), 'v1', { code: 'FREE', name: 'Free' } as PlanTierResponseDto);
+    demoSession = session;
     server = setupServer(...createDemoHandlers(session, 'http://localhost'));
     // Every request starts here; the ones a handler answered locally are removed again.
     const pending = new Map<string, Recorded>();
@@ -115,12 +128,16 @@ beforeAll(async () => {
         const entry = pending.get(requestId);
         left = left.filter((item) => item !== entry);
     });
+    // A request that gets through would look up a host that doesn't exist, which can take seconds and time the test
+    // out. It fails at once instead; MSW keeps this fetch as the network behind it.
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
     server.listen({ onUnhandledRequest: 'bypass' });
 });
 
 afterAll(() => {
     server?.close();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
 });
 
 beforeEach(() => {
@@ -159,6 +176,16 @@ describe('demo network guard', () => {
             expect(res.status, path).toBeLessThan(400);
         }
         expect(left).toEqual([]);
+    });
+
+    it("answers billing with the event's own plan", async () => {
+        const billing = await (await send('GET', '/api/events/evt-demo/billing')).json();
+        expect(billing).toMatchObject({ planTierName: 'Free', plan: { code: 'FREE', name: 'Free' } });
+    });
+
+    it("names the event's plan in the usage answer", async () => {
+        const usage = await (await send('GET', '/api/events/evt-demo/usage')).json();
+        expect(usage).toMatchObject({ planTierName: 'Free' });
     });
 
     it('keeps writes local and visible to later reads', async () => {
@@ -302,6 +329,20 @@ describe('demo network guard', () => {
         expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/maps/resolve?url=https%3A%2F%2Fshare.google%2Fabc' }]);
     });
 
+    it("lets INVIART's cards through to this app's own route", async () => {
+        await send('GET', '/api/inviart/WEDDING', undefined, 'http://localhost');
+        expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/inviart/WEDDING' }]);
+    });
+
+    it('answers the calls a fresh event makes, without contacting the backend', async () => {
+        const json = async (path: string) => (await send('GET', path)).json();
+        expect(await json('/api/events/evt-demo/vendors')).toEqual([]);
+        expect(await json('/api/events/evt-demo/print-picks')).toEqual({ guestScope: 'OFF', photographers: [] });
+        expect(await json('/api/events/evt-demo/withdrawals')).toEqual([]);
+        expect((await send('GET', '/api/me/business-profile')).status).toBe(404);
+        expect(left).toEqual([]);
+    });
+
     it("lets the QR promo's live discount through to this app", async () => {
         await send('GET', '/api/discount-campaign', undefined, 'http://localhost');
         expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/discount-campaign' }]);
@@ -330,6 +371,31 @@ describe('demo network guard', () => {
         expect(list.available).toBe(true);
         expect(list.templates.map((template) => [template.id, template.artworkUrl])).toEqual([['tpl-olive', '/api/qr-card-artwork/tpl-olive/3']]);
         expect(left).toEqual([]);
+    });
+
+    it('shows the designed invitation from the snapshot, and saves no change to it', async () => {
+        const read = async (path: string) => (await send('GET', path)).json();
+        expect(await read('/api/events/evt-demo/feed-layout')).toMatchObject({ themeSlug: 'olive', revision: 3 });
+        expect(await read('/api/invitation-fonts/files')).toEqual([expect.objectContaining({ familyName: 'Olive Script' })]);
+        expect(await read('/api/invitation-typography-presets?eventType=WEDDING')).toEqual([expect.objectContaining({ id: 'preset-1' })]);
+
+        const saved = await send('PUT', '/api/events/evt-demo/feed-layout', { revision: 3, document: {} });
+        expect(saved.headers.get(blockedHeader)).toBeTruthy();
+        expect(await read('/api/events/evt-demo/feed-layout')).toMatchObject({ revision: 3 });
+        expect(left).toEqual([]);
+    });
+
+    it('answers "no layout" for a demo event without an invitation', async () => {
+        const { feedLayout } = demoSession;
+        demoSession.feedLayout = null;
+        expect((await send('GET', '/api/events/evt-demo/feed-layout')).status).toBe(404);
+        demoSession.feedLayout = feedLayout;
+        expect(left).toEqual([]);
+    });
+
+    it("lets a theme's font files through to this app's own route", async () => {
+        await send('GET', '/api/theme-fonts/olive/3.woff2', undefined, 'http://localhost');
+        expect(left).toEqual([{ method: 'GET', url: 'http://localhost/api/theme-fonts/olive/3.woff2' }]);
     });
 
     it("hands out the event's own book, and builds it again locally", async () => {

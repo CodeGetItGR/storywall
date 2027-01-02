@@ -23,6 +23,7 @@ beforeEach(() => {
                 mediaUrl: 'https://cdn/m.jpg',
                 originalFilename: 'a.jpg',
                 status: 'READY',
+                proCredit: { businessName: 'Studio X', vendorType: 'PHOTOGRAPHER' },
             },
         ],
         isLoading: false,
@@ -47,7 +48,7 @@ describe('ProAlbumSection', () => {
         render(<ProAlbumSection eventId="e1" usedBytes={10} allowanceBytes={100} canUpload />);
         // The section title names the meter, so its own label is hidden.
         expect(screen.getByText('meter without label')).toBeTruthy();
-        expect(screen.getByText('a.jpg')).toBeTruthy();
+        expect(screen.getByText('photoBy:{"name":"Studio X"}')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'me.proDelete' }));
         expect(album.value.requestDelete).toHaveBeenCalledWith('mine');
     });
@@ -61,7 +62,7 @@ describe('ProAlbumSection', () => {
 
     it('hides the delete button once access has closed', () => {
         render(<ProAlbumSection eventId="e1" usedBytes={10} allowanceBytes={100} canUpload={false} />);
-        expect(screen.getByText('a.jpg')).toBeTruthy();
+        expect(screen.getByText('photoBy:{"name":"Studio X"}')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'me.proDelete' })).toBeNull();
     });
 

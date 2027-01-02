@@ -9,8 +9,10 @@ import { InvitationSection } from '@/components/saveMyDate/invitation/Invitation
 import type { CanvasTools } from '@/lib/invitation/canvasTools';
 import type { InvitationDocument } from '@/lib/invitation/document';
 import { invitationLanguage } from '@/lib/invitation/labels';
-import { buildRenderContext, type MediaResolver, themeCssVars, type TypographyPreset } from '@/lib/invitation/render';
+import { buildRenderContext, type MediaResolver, type ScheduleNoter, themeCssVars } from '@/lib/invitation/render';
 import type { RsvpSender } from '@/lib/invitation/rsvp';
+import type { InvitationRsvpState } from '@/lib/invitation/rsvpSessions';
+import type { SectionHinter } from '@/lib/invitation/sectionHints';
 import type { InvitationSection as Section } from '@/lib/invitation/sections';
 import type { TextRenderer } from '@/lib/invitation/textEditing';
 import type { ThemeDesign } from '@/lib/invitation/theme';
@@ -20,22 +22,26 @@ type InvitationRendererProps = {
     document: InvitationDocument;
     theme: ThemeDesign;
     media: MediaResolver;
-    // The typography preset the host picked, when there is one.
-    hostPreset?: TypographyPreset;
     // The backend's font catalogue, for fonts uploaded in the admin.
     uploadedFonts?: InvitationFontDto[];
     // Sends a guest's RSVP reply; leave it out where nothing should be saved.
     sendRsvp?: RsvpSender;
     // The event's guest link, for the "Join the event" button.
     joinUrl?: string;
+    // Whether replies have closed, and the sessions the RSVP form asks about.
+    rsvp?: InvitationRsvpState;
     // The editor draws hidden sections too, so the host can show them again.
     showHidden?: boolean;
     // The editor puts its tools around each section.
     wrapSection?: (section: Section, index: number, content: ReactNode) => ReactNode;
     // The editor's drawing of each text, so it can be typed in place.
     renderText?: TextRenderer;
+    // The hints of empty fields, for the host (KAN-294).
+    hint?: SectionHinter;
     // The editor's handles and arrows inside the invitation.
     canvasTools?: CanvasTools;
+    // The host's note under a schedule's rows (KAN-326).
+    scheduleNote?: ScheduleNoter;
 };
 
 // The invitation as guests see it. The staging preview, the editor canvas and
@@ -44,17 +50,19 @@ export function InvitationRenderer({
     document,
     theme,
     media,
-    hostPreset,
     uploadedFonts = [],
     sendRsvp,
     joinUrl,
+    rsvp,
     showHidden = false,
     wrapSection,
     renderText,
+    hint,
     canvasTools,
+    scheduleNote,
 }: InvitationRendererProps) {
-    const ctx = { ...buildRenderContext(document, theme, media, hostPreset, sendRsvp), joinUrl, renderText, canvasTools };
-    const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme, hostPreset]);
+    const ctx = { ...buildRenderContext(document, theme, media, sendRsvp), joinUrl, rsvp, renderText, hint, canvasTools, scheduleNote };
+    const fontFaces = uploadedFontFaceCss(uploadedFonts, [document, theme]);
 
     return (
         <InvitationMotionRoot

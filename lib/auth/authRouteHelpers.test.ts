@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rejectCrossSiteRequest, rejectNonJsonBody } from './authRouteHelpers';
+import type { AuthResponseDto } from '@/lib/api/types';
+
+import { rejectCrossSiteRequest, rejectNonJsonBody, toSessionDto } from './authRouteHelpers';
 
 function post(headers: Record<string, string>) {
     return new Request('https://storywall.test/api/auth/login', { method: 'POST', headers, body: '{}' });
@@ -71,5 +73,33 @@ describe('rejectNonJsonBody', () => {
         const req = new Request('https://storywall.test/api/auth/login', { method: 'POST', body: new Blob(['{}']) });
         expect(req.headers.get('content-type')).toBeNull();
         expect(rejectNonJsonBody(req)?.status).toBe(415);
+    });
+});
+
+describe('toSessionDto', () => {
+    const auth: AuthResponseDto = {
+        accessToken: 'token-1',
+        refreshToken: 'refresh-1',
+        userId: 'user-1',
+        email: 'host@example.test',
+        role: 'USER',
+        firstName: 'Host',
+        lastName: null,
+        profilePictureUrl: null,
+        authProvider: 'LOCAL',
+        isGuestAccount: false,
+        status: 'ACTIVE',
+        createdAt: '2026-09-01T00:00:00Z',
+        guestKey: null,
+    };
+
+    it('passes on whether the request created the account', () => {
+        expect(toSessionDto({ ...auth, newAccount: true }).newAccount).toBe(true);
+        expect(toSessionDto({ ...auth, newAccount: false }).newAccount).toBe(false);
+        expect(toSessionDto(auth).newAccount).toBe(false);
+    });
+
+    it('never passes on the refresh token', () => {
+        expect(toSessionDto(auth)).not.toHaveProperty('refreshToken');
     });
 });

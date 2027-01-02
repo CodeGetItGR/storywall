@@ -23,12 +23,26 @@ afterEach(cleanup);
 
 describe('EventCelebration', () => {
     it('shows the card, the given heading and line, and both buttons', () => {
-        render(<EventCelebration card={CARD} heading="Gift claimed" line="The event is yours now." feedHref="/events/e1/feed" inviteHref="/events/e1/manage/qr" />);
+        render(
+            <EventCelebration
+                card={CARD}
+                heading="Gift claimed"
+                line="The event is yours now."
+                feedHref="/events/e1/feed"
+                inviteHref="/events/e1/manage/qr"
+            />,
+        );
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gift claimed');
         expect(screen.getByText('The event is yours now.')).toBeInTheDocument();
         expect(screen.getByAltText('Wedding')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'EventCelebration.openEvent' })).toHaveAttribute('href', '/events/e1/feed');
         expect(screen.getByRole('link', { name: 'EventCelebration.inviteGuests' })).toHaveAttribute('href', '/events/e1/manage/qr');
+    });
+
+    it('hides Invite guests without a link (an event that takes no guests)', () => {
+        render(<EventCelebration card={CARD} heading="h" line="l" feedHref="/events/e1/gallery" inviteHref={null} />);
+        expect(screen.getByRole('link', { name: 'EventCelebration.openEvent' })).toHaveAttribute('href', '/events/e1/gallery');
+        expect(screen.queryByRole('link', { name: 'EventCelebration.inviteGuests' })).not.toBeInTheDocument();
     });
 
     it('fills the whole screen on a page without the app header', () => {

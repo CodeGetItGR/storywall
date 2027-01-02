@@ -208,6 +208,11 @@ describe('adminThemePreview', () => {
         expect(preview.document.sections.length).toBeGreaterThan(0);
     });
 
+    it("keeps how light the theme's backgrounds are", () => {
+        const slotTones = { top: { mean: 0.8, dark: 0.7, light: 0.9 }, content: null, extra: null };
+        expect(adminThemePreview(theme({ slotTones })).slotTones).toEqual(slotTones);
+    });
+
     it('throws for a design the renderer can’t draw', () => {
         expect(() => adminThemePreview(theme({ design: { nope: true } }))).toThrow();
     });

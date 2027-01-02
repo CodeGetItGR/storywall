@@ -1,5 +1,7 @@
+import type { PlanTierResponseDto } from '@/lib/api/types';
 import { formatEventDateParts } from '@/lib/datetime';
 import { formatBytes } from '@/lib/format';
+import { isLitePlan } from '@/lib/planTiers';
 
 type Money = { amountMinor: number; currency: string | null };
 
@@ -28,9 +30,12 @@ export function joinLine(parts: (string | null | undefined)[]): string {
 
 type PlanRowCopy = { guestsUpTo: (count: number) => string; guestsUnlimited: string; storageUnlimited: string };
 
-// The review's plan row, second line: "Up to 300 guests · 25 GB".
-export function planRowDetail(plan: { maxMembers: number | null; storageBytes: number | null }, copy: PlanRowCopy): string {
+// The review's plan row, second line: "Up to 300 guests · 25 GB". A lite plan takes no guests: "25 GB".
+export function planRowDetail(
+    plan: Pick<PlanTierResponseDto, 'maxMembers' | 'storageBytes'> & Partial<Pick<PlanTierResponseDto, 'requirements'>>,
+    copy: PlanRowCopy,
+): string {
     const guests = plan.maxMembers === null ? copy.guestsUnlimited : copy.guestsUpTo(plan.maxMembers);
     const storage = plan.storageBytes === null ? copy.storageUnlimited : formatBytes(plan.storageBytes);
-    return joinLine([guests, storage]);
+    return joinLine(isLitePlan(plan) ? [storage] : [guests, storage]);
 }

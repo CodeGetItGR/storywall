@@ -29,7 +29,30 @@ describe('dateDisplayModel', () => {
         const model = dateDisplayModel({ ...dateData, displayLanguage: 'en', month: '', monthName: '', monthNumber: '', periodLabel: undefined });
         expect(model.monthName).toBe('July');
         expect(model.monthNumber).toBe('07');
-        expect(model.periodLabel).toBe('IN THE AFTERNOON');
+        expect(model.periodLabel).toBe('IN THE EVENING');
+    });
+
+    // The owner's words and hours, 2026-12-25.
+    it.each([
+        ['00:30', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+        ['04:59', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+        ['05:00', 'ΤΟ ΠΡΩΙ', 'IN THE MORNING'],
+        ['11:30', 'ΤΟ ΠΡΩΙ', 'IN THE MORNING'],
+        ['12:00', 'ΤΟ ΜΕΣΗΜΕΡΙ', 'IN THE AFTERNOON'],
+        ['14:59', 'ΤΟ ΜΕΣΗΜΕΡΙ', 'IN THE AFTERNOON'],
+        ['15:00', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE AFTERNOON'],
+        ['17:59', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE AFTERNOON'],
+        ['18:00', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE EVENING'],
+        ['19:59', 'ΤΟ ΑΠΟΓΕΥΜΑ', 'IN THE EVENING'],
+        ['20:00', 'ΤΟ ΒΡΑΔΥ', 'IN THE EVENING'],
+    ])('names the time of day at %s', (time, el, en) => {
+        const data = { ...dateData, iso: `2027-08-29T${time}`, periodLabel: undefined };
+        expect(dateDisplayModel({ ...data, displayLanguage: 'el' }).periodLabel).toBe(el);
+        expect(dateDisplayModel({ ...data, displayLanguage: 'en' }).periodLabel).toBe(en);
+    });
+
+    it("keeps the host's own words for the time of day", () => {
+        expect(dateDisplayModel({ ...dateData, iso: '2027-08-29T11:30', periodLabel: 'ΝΩΡΙΣ' }).periodLabel).toBe('ΝΩΡΙΣ');
     });
 
     it('rejects a malformed iso', () => {
@@ -53,10 +76,10 @@ describe('calendarMonth', () => {
         expect(cells.filter((cell) => cell.event).map((cell) => cell.value)).toEqual([12]);
     });
 
-    it('starts English weeks on Sunday', () => {
+    it('starts English weeks on Monday too', () => {
         const { headings, cells } = calendarMonth(dateDisplayModel({ ...dateData, displayLanguage: 'en' }));
-        expect(headings[0]).toBe('SU');
-        expect(cells[3]).toEqual({ value: 1, adjacent: false, event: false });
+        expect(headings).toEqual(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
+        expect(cells[2]).toEqual({ value: 1, adjacent: false, event: false });
     });
 });
 
@@ -131,12 +154,12 @@ describe('section css', () => {
     it('sets only the variables a section fills in', () => {
         expect(countdownVars(SAMPLE_SECTIONS.countdown.data, 'normal', ctx)).toMatchObject({ '--cd-size': '44px', '--cd-color': '#2f2b2d' });
         expect(faqVars(SAMPLE_SECTIONS.faq.data, 'normal', ctx)).toMatchObject({ '--faq-border-width': '1px' });
-        expect(contactVars(undefined, ctx)).toBeUndefined();
+        expect(contactVars(undefined)).toBeUndefined();
     });
 
-    it('drops section fonts when a preset replaces every font', () => {
-        const forced = { ...ctx, forcePreset: true };
-        expect(contactVars({ font: 'Lora' }, forced)).toBeUndefined();
-        expect(footerTextCss({ ...SAMPLE_SECTIONS.footer.data, font: 'Lora' }, 'normal', forced)?.fontFamily).toBeUndefined();
+    it("keeps a section's own font, also under a font pairing", () => {
+        const paired = { ...ctx, presetMode: true };
+        expect(contactVars({ font: 'Lora' })).toEqual({ '--contact-font': 'Lora' });
+        expect(footerTextCss({ ...SAMPLE_SECTIONS.footer.data, font: 'Lora' }, 'normal', paired)?.fontFamily).toBe('Lora');
     });
 });

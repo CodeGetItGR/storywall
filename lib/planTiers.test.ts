@@ -1,27 +1,60 @@
 import { describe, expect, it } from 'vitest';
 
+import { eventPlan, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import { planRequirementsOf } from '@/lib/__fixtures__/planRequirements';
 import type { CoverageOptionResponseDto, PlanTierResponseDto } from '@/lib/api/types';
 import {
     defaultSelectedPlan,
-    findNextPlan,
     getOptionPriceDetails,
     isLitePlan,
     liveInitialOptions,
-    planAsksEventDetails,
+    openingStops,
+    planAsksDate,
+    planAsksVenue,
     qrPagePlans,
     resolveInitialOption,
     shortestInitialOption,
     splitLitePlans,
 } from '@/lib/planTiers';
 
-describe('planAsksEventDetails', () => {
-    it('reads the plan requirements, and asks until the plan is known', () => {
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['gallery']) })).toBe(false);
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['wishbook']) })).toBe(false);
-        expect(planAsksEventDetails({ requirements: planRequirementsOf(['posts', 'gallery']) })).toBe(true);
-        expect(planAsksEventDetails({ requirements: null })).toBe(true);
-        expect(planAsksEventDetails(undefined)).toBe(true);
+describe('openingStops', () => {
+    it('shows one card per product: the one for the fewest guests', () => {
+        expect(openingStops([...TABLE_PLANS].reverse()).map(({ code }) => code)).toEqual([
+            'WEDDING_ALL_100',
+            'WEDDING_QR_WISHBOOK',
+            'WEDDING_WISHBOOK',
+            'WEDDING_QR',
+            'WEDDING_FEED_100',
+            'WEDDING_INVITATION',
+        ]);
+    });
+
+    it('keeps every plan made by hand, and the same product of another event type', () => {
+        const byHand = [eventPlan('START', ['posts'], { maxMembers: 100 }), eventPlan('STORY', ['posts'], { maxMembers: 300 })];
+        const baptism = eventPlan('BAPTISM_FEED_300', ['posts'], { product: 'FEED', maxMembers: 300, eventTypeKey: 'BAPTISM' });
+        expect(openingStops([...byHand, TABLE_PLANS[1], baptism])).toHaveLength(4);
+    });
+});
+
+describe('planAsksDate and planAsksVenue', () => {
+    const asks = (moduleKeys: string[]) => {
+        const plan = { requirements: planRequirementsOf(moduleKeys) };
+        return { date: planAsksDate(plan), venue: planAsksVenue(plan) };
+    };
+
+    it('ask for both with posts, the date with the invitation, and neither for photos or wishes', () => {
+        expect(asks(['posts', 'gallery'])).toEqual({ date: true, venue: true });
+        expect(asks(['save_my_date'])).toEqual({ date: true, venue: false });
+        expect(asks(['save_my_date', 'gallery'])).toEqual({ date: true, venue: false });
+        expect(asks(['gallery'])).toEqual({ date: false, venue: false });
+        expect(asks(['wishbook'])).toEqual({ date: false, venue: false });
+    });
+
+    it('ask until the plan is known', () => {
+        for (const plan of [{ requirements: null }, undefined]) {
+            expect(planAsksDate(plan)).toBe(true);
+            expect(planAsksVenue(plan)).toBe(true);
+        }
     });
 });
 
@@ -70,59 +103,6 @@ function makePlan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierRespons
         ...overrides,
     };
 }
-
-describe('findNextPlan', () => {
-    function eventPlan(overrides: Partial<PlanTierResponseDto> = {}): PlanTierResponseDto {
-        return makePlan({ priceAmountMinor: null, initialOptions: [makeOption()], ...overrides });
-    }
-
-    it('does not cross event types when catalog rows share a display name', () => {
-        const plans = [
-            eventPlan({ id: 'wedding-signature', code: 'WEDDING_SIGNATURE', name: 'SIGNATURE', sortOrder: 1 }),
-            eventPlan({ id: 'social-signature', code: 'SOCIAL_SIGNATURE', name: 'SIGNATURE', eventTypeKey: 'SOCIAL_EVENT', sortOrder: 2 }),
-            eventPlan({ id: 'wedding-premium', code: 'WEDDING_PREMIUM', name: 'PREMIUM', sortOrder: 3 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_SIGNATURE')?.code).toBe('WEDDING_PREMIUM');
-    });
-
-    it('takes the next event plan in catalog order, whatever its durations cost', () => {
-        const plans = [
-            eventPlan(),
-            eventPlan({ id: 'cheaper-next', code: 'CHEAPER_NEXT', sortOrder: 1, initialOptions: [makeOption({ priceAmountMinor: 100 })] }),
-            eventPlan({ id: 'top', code: 'TOP', sortOrder: 2 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_START')?.code).toBe('CHEAPER_NEXT');
-    });
-
-    it('skips event plans with no duration on sale', () => {
-        const plans = [
-            eventPlan(),
-            eventPlan({ id: 'off-sale', code: 'OFF_SALE', sortOrder: 1, initialOptions: [] }),
-            eventPlan({ id: 'retired', code: 'RETIRED', sortOrder: 2, initialOptions: [makeOption({ active: false })] }),
-            eventPlan({ id: 'upgrade', code: 'UPGRADE', sortOrder: 3 }),
-        ];
-
-        expect(findNextPlan(plans, 'EVENT', 'WEDDING_START')?.code).toBe('UPGRADE');
-    });
-
-    it('takes the first dearer account plan in the same currency', () => {
-        const accountPlan = (overrides: Partial<PlanTierResponseDto>) => makePlan({ scope: 'ACCOUNT', eventTypeKey: null, ...overrides });
-        const plans = [
-            accountPlan({ code: 'ACCOUNT_START' }),
-            accountPlan({ id: 'same-price', code: 'SAME_PRICE', sortOrder: 1 }),
-            accountPlan({ id: 'wrong-currency', code: 'WRONG_CURRENCY', sortOrder: 2, priceAmountMinor: 10_000, priceCurrency: 'USD' }),
-            accountPlan({ id: 'upgrade', code: 'UPGRADE', sortOrder: 3, priceAmountMinor: 10_000 }),
-        ];
-
-        expect(findNextPlan(plans, 'ACCOUNT', 'ACCOUNT_START')?.code).toBe('UPGRADE');
-    });
-
-    it('returns no fallback when the current catalog row is missing', () => {
-        expect(findNextPlan([eventPlan()], 'EVENT', 'STALE_PLAN')).toBeUndefined();
-    });
-});
 
 describe('plan durations', () => {
     const plan = makePlan({
@@ -200,5 +180,10 @@ describe('lite plans', () => {
         expect(qrPagePlans([wishbook, start]).map((plan) => plan.code)).toEqual(['START']);
         expect(qrPagePlans([start, story]).map((plan) => plan.code)).toEqual(['START', 'STORY']);
         expect(qrPagePlans([wishbook])).toEqual([]);
+        // The combinations with the invitation are sold on its own pages.
+        const combined = ['INVITATION_QR', 'INVITATION_QR_BOOK'].map((product) =>
+            makePlan({ code: product, product, moduleKeys: ['gallery', 'save_my_date'], requirements: qr.requirements }),
+        );
+        expect(qrPagePlans([qr, ...combined, bundle, start]).map((plan) => plan.code)).toEqual(['QR', 'BUNDLE', 'START']);
     });
 });

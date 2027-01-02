@@ -7,7 +7,6 @@ import { adminInvitationThemeKeys } from '@/hooks/useAdminInvitationThemes';
 import type { AdminInvitationThemeDto } from '@/lib/adminInvitationThemes';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import { type EditableTheme, readEditableTheme } from '@/lib/invitation/themeEditing';
 
 function themeQueryOptions(themeId: string) {
     return {
@@ -16,21 +15,26 @@ function themeQueryOptions(themeId: string) {
     };
 }
 
-function editableOrInvalid(dto: AdminInvitationThemeDto | undefined): EditableTheme | 'invalid' | null {
+function readOrInvalid<T>(dto: AdminInvitationThemeDto | undefined, read: (dto: AdminInvitationThemeDto) => T): T | 'invalid' | null {
     if (!dto) return null;
     try {
-        return readEditableTheme(dto);
+        return read(dto);
     } catch {
         return 'invalid';
     }
 }
 
-// The theme an admin opens in the editor. Like a host's draft (useInvitationDraft), it is
-// read again on open, stays open once loaded, and reload() starts over from the stored copy.
-export function useAdminThemeEditorSource(themeId: string, { prefetched = false }: { prefetched?: boolean } = {}) {
+// The theme an admin opens in the editor, as read takes it. Like a host's draft (useInvitationDraft), it is read again on
+// open, stays open once loaded, and reload() starts over from the stored copy. read throws when the theme isn't in its
+// format; it should be a stable function.
+export function useAdminThemeSource<T>(
+    themeId: string,
+    read: (dto: AdminInvitationThemeDto) => T,
+    { prefetched = false }: { prefetched?: boolean } = {},
+) {
     const queryClient = useQueryClient();
     const query = useQuery({ ...themeQueryOptions(themeId), refetchOnMount: prefetched ? true : 'always', staleTime: 0 });
-    const editable = useMemo(() => editableOrInvalid(query.data), [query.data]);
+    const editable = useMemo(() => readOrInvalid(query.data, read), [query.data, read]);
     const [isCurrent, setIsCurrent] = useState(prefetched);
     if (!isCurrent && query.isFetchedAfterMount && query.isSuccess) setIsCurrent(true);
     const [loadId, setLoadId] = useState(0);
@@ -55,6 +59,8 @@ export function useAdminThemeEditorSource(themeId: string, { prefetched = false 
 
     return {
         theme: isCurrent && editable !== 'invalid' ? editable : null,
+        // The stored theme as last fetched.
+        dto: query.data,
         isError: (isCurrent && editable === 'invalid') || (!isCurrent && query.isError),
         loadId,
         isReloading,

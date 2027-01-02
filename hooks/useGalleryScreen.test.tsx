@@ -19,12 +19,20 @@ const mocks = vi.hoisted(() => ({
     deleteMedia: vi.fn<(id: string) => Promise<void>>(),
     vendorRole: null as { accessOpen: boolean; capabilities: string[] } | null,
     vendorRoleEventId: undefined as string | null | undefined,
+    frameControl: null as object | null,
+    prepare: vi.fn<(files: File[]) => Promise<{ files: File[]; notice: string | null }>>(),
+    uploadBatch: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next-intl', () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => false }) }));
+vi.mock('@/hooks/useUploadFrame', () => ({ useUploadFrame: () => ({ control: mocks.frameControl, prepare: mocks.prepare }) }));
 vi.mock('@/components/routing/EventRouteGate', () => ({
-    useEventRouteContext: () => ({ activeEvent: mocks.activeEvent, eventId: 'event-1', isHost: mocks.isHost }),
+    useEventRouteContext: () => ({
+        activeEvent: mocks.activeEvent && { schedule: { startAt: null, timezone: null }, ...mocks.activeEvent },
+        eventId: 'event-1',
+        isHost: mocks.isHost,
+    }),
 }));
 vi.mock('@/hooks/useApiErrorMessage', () => ({ useApiErrorMessage: () => () => 'error' }));
 vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { media: {}, reportTargetTypes: mocks.reportTargetTypes } }) }));
@@ -55,7 +63,7 @@ vi.mock('@/hooks/useMedia', () => ({
     }),
     useOriginalMedia: () => ({}),
     useDeleteMedia: () => ({ mutateAsync: mocks.deleteMedia, isPending: false }),
-    useUploadMediaBatch: () => ({}),
+    useUploadMediaBatch: () => ({ mutateAsync: mocks.uploadBatch, isPending: false }),
 }));
 vi.mock('@/hooks/useVendors', () => ({
     useMyVendorRole: (eventId: string | null) => {
@@ -142,6 +150,96 @@ describe('useGalleryScreen', () => {
         expect(result.current.confirmDeleteOpen).toBe(true);
         expect(result.current.deleteError).toBe('error');
         expect(result.current.selectedMedia?.id).toBe('media-1');
+    });
+
+    describe('the delete question belongs to its photo', () => {
+        const second = { ...photo('https://r2.example/b.jpg'), id: 'media-2' };
+
+        function askToDeleteFirst() {
+            mocks.isHost = true;
+            mocks.media = [photo('https://r2.example/a.jpg'), second];
+            const view = renderHook(() => useGalleryScreen());
+            act(() => view.result.current.handleMediaClick('media-1'));
+            act(() => view.result.current.requestDeleteMedia());
+            return view;
+        }
+
+        it('closes when another photo comes on screen, and deletes nothing', async () => {
+            mocks.deleteMedia.mockRejectedValue(new Error('boom'));
+            const { result } = askToDeleteFirst();
+            await act(() => result.current.confirmDeleteMedia());
+            act(() => result.current.showNextMedia());
+
+            expect(result.current.selectedMedia?.id).toBe('media-2');
+            expect(result.current.confirmDeleteOpen).toBe(false);
+            await act(() => result.current.confirmDeleteMedia());
+            expect(mocks.deleteMedia).toHaveBeenCalledTimes(1);
+            expect(mocks.deleteMedia).toHaveBeenCalledWith('media-1');
+        });
+
+        it('stays on its photo when a page lands after Next', () => {
+            mocks.isHost = true;
+            mocks.hasNextPage = true;
+            mocks.media = [photo('https://r2.example/a.jpg')];
+            const { result, rerender } = renderHook(() => useGalleryScreen());
+            act(() => result.current.handleMediaClick('media-1'));
+            act(() => result.current.showNextMedia());
+            act(() => result.current.requestDeleteMedia());
+
+            mocks.media = [mocks.media[0], second];
+            rerender();
+
+            expect(result.current.selectedMedia?.id).toBe('media-1');
+            expect(result.current.confirmDeleteOpen).toBe(true);
+        });
+
+        it('does not come back on the next photo once its own left the list', () => {
+            const { result, rerender } = askToDeleteFirst();
+
+            mocks.media = [second];
+            rerender();
+            act(() => result.current.handleMediaClick('media-2'));
+
+            expect(result.current.confirmDeleteOpen).toBe(false);
+        });
+
+        it('leaves a photo opened during a slow delete on screen', async () => {
+            let finish = () => {};
+            mocks.deleteMedia.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+            const { result } = askToDeleteFirst();
+            let deleting = Promise.resolve();
+            act(() => {
+                deleting = result.current.confirmDeleteMedia();
+            });
+            act(() => result.current.closeDeleteConfirm());
+            act(() => result.current.showNextMedia());
+            await act(async () => {
+                finish();
+                await deleting;
+            });
+
+            expect(result.current.selectedMedia?.id).toBe('media-2');
+        });
+
+        it("does not show one photo's failure in another photo's question", async () => {
+            let fail = (_error: Error) => {};
+            mocks.deleteMedia.mockReturnValue(new Promise<void>((_resolve, reject) => (fail = reject)));
+            const { result } = askToDeleteFirst();
+            let deleting = Promise.resolve();
+            act(() => {
+                deleting = result.current.confirmDeleteMedia();
+            });
+            act(() => result.current.closeDeleteConfirm());
+            act(() => result.current.showNextMedia());
+            act(() => result.current.requestDeleteMedia());
+            await act(async () => {
+                fail(new Error('boom'));
+                await deleting;
+            });
+
+            expect(result.current.confirmDeleteOpen).toBe(true);
+            expect(result.current.deleteError).toBeNull();
+        });
     });
 
     it('does not offer delete to a non-member', () => {
@@ -394,6 +492,59 @@ describe('useGalleryScreen Pro album', () => {
         mocks.album = 'GUEST';
         mocks.setAlbum.mockReset();
         mocks.exitSelectionMode.mockReset();
+        mocks.frameControl = null;
+        mocks.prepare.mockReset();
+        mocks.uploadBatch.mockReset();
+    });
+
+    it('uploads the framed photos, shows busy while framing, and keeps the frame notice', async () => {
+        mocks.isHost = true;
+        mocks.activeEvent = { status: 'ACTIVE', deletedAt: null };
+        mocks.activeMember = { id: 'host' };
+        mocks.frameControl = { on: true };
+        const original = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+        const framed = new File(['y'], 'a.jpg', { type: 'image/jpeg' });
+        let finish!: (value: { files: File[]; notice: string | null }) => void;
+        mocks.prepare.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        mocks.uploadBatch.mockResolvedValue({ created: [{ id: 'm' }], failed: [] });
+        const { result } = renderHook(() => useGalleryScreen());
+        act(() => result.current.handleFilesChange({ target: { files: [original], value: '' } } as never));
+
+        let upload!: Promise<void>;
+        act(() => {
+            upload = result.current.handleUpload();
+        });
+        expect(result.current.isUploading).toBe(true);
+        expect(mocks.uploadBatch).not.toHaveBeenCalled();
+        // A second press while the first is under way does nothing.
+        await act(async () => {
+            await result.current.handleUpload();
+        });
+        expect(mocks.prepare).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            finish({ files: [framed], notice: 'x' });
+            await upload;
+        });
+        expect(mocks.prepare).toHaveBeenCalledWith([original]);
+        expect(mocks.uploadBatch).toHaveBeenCalledWith(expect.objectContaining({ files: [framed] }));
+        expect(result.current.isUploading).toBe(false);
+        expect(result.current.uploadNotice).toContain('x');
+    });
+
+    it('uploads the photos as picked when the event has no frame', async () => {
+        mocks.isHost = true;
+        mocks.activeEvent = { status: 'ACTIVE', deletedAt: null };
+        mocks.activeMember = { id: 'host' };
+        const original = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+        mocks.uploadBatch.mockResolvedValue({ created: [{ id: 'm' }], failed: [] });
+        const { result } = renderHook(() => useGalleryScreen());
+        act(() => result.current.handleFilesChange({ target: { files: [original], value: '' } } as never));
+        await act(async () => {
+            await result.current.handleUpload();
+        });
+        expect(mocks.prepare).not.toHaveBeenCalled();
+        expect(mocks.uploadBatch).toHaveBeenCalledWith(expect.objectContaining({ files: [original] }));
     });
 
     it('offers the original download for a guest photo but not for a Pro photo', () => {

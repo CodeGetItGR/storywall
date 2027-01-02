@@ -58,6 +58,7 @@ function reachableSources(): Map<string, string> {
 }
 
 describe('APP_OMITTED_NAMESPACES', () => {
+    // Reads every source file: on a busy machine that takes longer than the default 5 seconds.
     it('are never read by a page outside the admin console', () => {
         const sources = reachableSources();
         // Guards the walk itself: an empty graph would pass trivially.
@@ -74,7 +75,30 @@ describe('APP_OMITTED_NAMESPACES', () => {
                 );
             });
         expect(readers).toEqual([]);
-    });
+    }, 30_000);
+
+    // The check above only sees namespaces written out in the code. A translator without one, or with one held in a
+    // variable, could be handed an omitted key at runtime, so each was read by hand. Before adding a file here, check
+    // that no value it can get (from the code or from Spring) starts with an omitted namespace.
+    it('are out of reach of translators whose namespace is only known at runtime', () => {
+        const dynamic = [...reachableSources()]
+            .filter(([file, source]) => !/\.test\.tsx?$/.test(file) && /\buseTranslations\((?!\s*['"])/.test(source))
+            .map(([file]) => path.relative(ROOT, file).replaceAll(path.sep, '/'));
+        expect(dynamic.sort()).toEqual([
+            // The caller names the namespace: CheckoutReviewPage or CreateEventPage.
+            'components/checkout/CollaborationCodeSection.tsx',
+            // Whole keys written in the code.
+            'components/feed/layout/DefaultLookCover.tsx',
+            'components/feed/phase/FeedSectionsSheet.tsx',
+            'components/feed/sections/FeedScheduleTimeline.tsx',
+            // Spring's qrLink.default.* keys.
+            'components/manage/invitations/QrCodeCard.tsx',
+            'components/manage/invitations/QrStatsSheet.tsx',
+            'components/manage/invitations/ShareLinkSection.tsx',
+            // The caller names the namespace of the list being sorted.
+            'hooks/useSortableDrag.ts',
+        ]);
+    }, 30_000);
 
     it('exist in every catalog', () => {
         for (const namespace of APP_OMITTED_NAMESPACES) {

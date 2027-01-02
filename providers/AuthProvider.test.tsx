@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 
 const mocks = vi.hoisted(() => ({
     refresh: vi.fn(),
+    trackTikTokCompleteRegistration: vi.fn(),
     authClient: {
         session: vi.fn(),
         register: vi.fn(),
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock('@/lib/api/authClient', () => ({ authClient: mocks.authClient }));
+vi.mock('@/lib/tiktokPixel', () => ({ trackTikTokCompleteRegistration: (...args: unknown[]) => mocks.trackTikTokCompleteRegistration(...args) }));
 
 const session: AuthSessionDto = {
     accessToken: 'token-1',
@@ -160,11 +162,14 @@ describe('AuthProvider', () => {
 
     it("forgets the create wizard's answers on logout", async () => {
         window.localStorage.setItem(CREATE_WIZARD_DRAFT_KEY, '{"version":1}');
+        window.localStorage.setItem(`${CREATE_WIZARD_DRAFT_KEY}.t-1`, '{"version":1}');
         const { result } = await renderAuth();
 
         await act(() => result.current.logout());
 
         expect(window.localStorage.getItem(CREATE_WIZARD_DRAFT_KEY)).toBeNull();
+        // Those of a design being published too.
+        expect(window.localStorage.getItem(`${CREATE_WIZARD_DRAFT_KEY}.t-1`)).toBeNull();
     });
 
     describe('with the session the server handed over', () => {
@@ -198,5 +203,37 @@ describe('AuthProvider', () => {
             expect(result.current.isBootstrapping).toBe(false);
             expect(getAccessToken()).toBe('token-1');
         });
+    });
+});
+
+describe('TikTok sign-ups', () => {
+    beforeEach(() => {
+        mocks.authClient.session.mockReset().mockResolvedValue(session);
+        mocks.authClient.register.mockReset().mockResolvedValue(session);
+        mocks.authClient.oauth.mockReset().mockResolvedValue(session);
+        mocks.trackTikTokCompleteRegistration.mockReset().mockResolvedValue(undefined);
+    });
+    afterEach(() => clearSession());
+
+    it('reports every registration', async () => {
+        const { result } = renderAuthHook();
+        await waitFor(() => expect(result.current.isBootstrapping).toBe(false));
+
+        await act(() => result.current.register({ email: 'host@example.test', password: 'password123' } as never));
+
+        expect(mocks.trackTikTokCompleteRegistration).toHaveBeenCalledWith({ userId: 'user-1', email: 'host@example.test' });
+    });
+
+    it('reports a Google or Apple sign-in only when it created the account', async () => {
+        const { result } = renderAuthHook();
+        await waitFor(() => expect(result.current.isBootstrapping).toBe(false));
+
+        mocks.authClient.oauth.mockResolvedValueOnce({ ...session, newAccount: false });
+        await act(() => result.current.oauth('GOOGLE', { idToken: 'id-token-1' }));
+        expect(mocks.trackTikTokCompleteRegistration).not.toHaveBeenCalled();
+
+        mocks.authClient.oauth.mockResolvedValueOnce({ ...session, newAccount: true });
+        await act(() => result.current.oauth('GOOGLE', { idToken: 'id-token-2' }));
+        expect(mocks.trackTikTokCompleteRegistration).toHaveBeenCalledTimes(1);
     });
 });

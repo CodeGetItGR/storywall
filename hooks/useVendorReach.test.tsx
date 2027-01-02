@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/client', async (original) => ({ ...(await original<typeof import('@/lib/api/client')>()), api }));
 
-import { useVendorReach, vendorReachKeys } from '@/hooks/useVendorReach';
+import { useVendorReach } from '@/hooks/useVendorReach';
+import { vendorReachKeys } from '@/lib/vendorReach';
 
 function setup() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

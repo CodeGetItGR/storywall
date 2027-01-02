@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 
 import { useListSettings } from '@/hooks/useListSettings';
 import type { SectionOf, SettingsScope } from '@/hooks/useSectionSettingsPanel';
+import { useSettingsHint } from '@/hooks/useSettingsHint';
 import type { ListItem } from '@/lib/invitation/listEdits';
 
 export type PeopleSection = SectionOf<'godparents'> | SectionOf<'weddingSponsors'> | SectionOf<'parentsSimple'>;
@@ -24,7 +25,9 @@ export function usePeopleSettings(scope: SettingsScope<PeopleSection>) {
     const t = useTranslations('InvitationEditor');
     const people = PEOPLE[scope.section.type];
     const labelOf = useCallback((person: Person) => person.name.trim() || t('sectionSettings.untitled'), [t]);
-    const list = useListSettings(scope, people.list, labelOf);
+    const hint = useSettingsHint(scope);
+    const hintOf = useCallback((person: Person) => (person.name.trim() ? undefined : hint(`items.${person.id}.name`)), [hint]);
+    const list = useListSettings(scope, people.list, labelOf, hintOf);
 
     return {
         list,

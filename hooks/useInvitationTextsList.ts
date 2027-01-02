@@ -1,11 +1,11 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { adminInvitationTextKeys, useAdminInvitationTexts } from '@/hooks/useAdminInvitationTexts';
 import { useSortOrderMove } from '@/hooks/useSortOrderMove';
-import { type AdminInvitationTextDto, groupInvitationTexts } from '@/lib/adminInvitationTexts';
+import { type AdminInvitationTextDto, groupInvitationTexts, type InvitationTextKind, textsOfKind } from '@/lib/adminInvitationTexts';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 
@@ -15,9 +15,11 @@ const textIdOf = (text: AdminInvitationTextDto) => text.id;
 export function useInvitationTextsList() {
     const textsQuery = useAdminInvitationTexts();
     const texts = useMemo(() => textsQuery.data ?? [], [textsQuery.data]);
-    const groups = useMemo(() => groupInvitationTexts(texts), [texts]);
+    // KAN-344: the list shows one kind at a time.
+    const [kind, setKind] = useState<InvitationTextKind>('INVITATION');
+    const groups = useMemo(() => groupInvitationTexts(textsOfKind(texts, kind)), [kind, texts]);
 
-    return { texts, groups, isLoaded: textsQuery.data !== undefined, isLoading: textsQuery.isLoading, error: textsQuery.error ?? null };
+    return { kind, setKind, texts, groups, isLoaded: textsQuery.data !== undefined, isLoading: textsQuery.isLoading, error: textsQuery.error ?? null };
 }
 
 // The arrows and drag and drop of one group's texts: one sort order PATCH per moved text.

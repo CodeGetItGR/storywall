@@ -28,3 +28,11 @@ export const LongTitle: Story = {
         },
     },
 };
+
+// A lite plan takes no guests: Open event only, no Invite guests.
+export const LitePlan: Story = {
+    args: {
+        card: { photoSrc: '/landing/03-wedding-ceremony-santorini.webp', alt: 'Wedding', title: 'Maria & Nikos', date: 'Sat, 12 June 2027' },
+        inviteHref: null,
+    },
+};

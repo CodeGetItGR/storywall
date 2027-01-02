@@ -1,5 +1,5 @@
 import type { EventDetailResponseDto } from '@/lib/api/types';
-import { isModuleAvailable } from '@/lib/eventLifecycle';
+import { hostsScheduleAvailable, isModuleAvailable } from '@/lib/eventLifecycle';
 import type { EventFieldSource, InvitationEventData } from '@/lib/invitation/eventLinks';
 import { routes } from '@/lib/routes';
 
@@ -18,7 +18,7 @@ export function invitationEventDataFromDetail(event: EventDetailResponseDto, joi
         cover: cover && cover.mediaType === 'IMAGE' ? { mediaId: cover.id, width: cover.width, height: cover.height } : null,
         location: { name: event.location.name, address: event.location.address, mapsUrl: event.location.mapsUrl },
         sessions:
-            has('schedule') && event.sessions
+            hostsScheduleAvailable(event.modules) && event.sessions
                 ? event.sessions
                       .filter((session) => !session.deletedAt)
                       .map((session) => ({
@@ -38,8 +38,12 @@ export function invitationEventDataFromDetail(event: EventDetailResponseDto, joi
     };
 }
 
-// Where the host changes each value the invitation takes from its event (KAN-84).
-export type EventFieldLinks = Readonly<Record<EventFieldSource, string>>;
+// A page, or what opens the value's sheet in place when the event has no pages yet.
+export type EventFieldLink = string | (() => void);
+
+// Where the host changes each value the invitation takes from its event (KAN-84). Undefined: nowhere from here.
+// otherPlace: a place that isn't the event's own, such as the reception's, when it is changed somewhere else than the rest.
+export type EventFieldLinks = Readonly<Record<EventFieldSource, EventFieldLink | undefined> & { otherPlace?: EventFieldLink }>;
 
 export function eventFieldLinks(eventId: string): EventFieldLinks {
     return {

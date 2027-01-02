@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { BannerFallback } from '@/components/feed/BannerFallback';
 import { BannerOverlay } from '@/components/feed/BannerOverlay';
+import { BannerTitle } from '@/components/feed/BannerTitle';
 import { BANNER_IMAGE_SIZES } from '@/lib/feed/bannerImage';
 
 export function Banner({
@@ -14,6 +15,7 @@ export function Banner({
     glowVisible,
     fallbackActionHref,
     fallbackActionLabel,
+    titleBelow = false,
 }: {
     image: string | null;
     // A theme's illustration. Takes the cover's place, and so also the "add cover photo" prompt's.
@@ -25,6 +27,8 @@ export function Banner({
     glowVisible: boolean;
     fallbackActionHref?: string;
     fallbackActionLabel?: string;
+    // The title under the photo instead of over it: a new event's invitation.
+    titleBelow?: boolean;
 }) {
     // Illustration mode: the art sits clean on the theme colour and the title goes below it in
     // dark ink. The cover-photo overlay (dark gradient, white title) would only muddy it.
@@ -47,7 +51,7 @@ export function Banner({
                         <div className="flex h-full flex-col items-end justify-between gap-2">{actions}</div>
                     </div>
                 </div>
-                <h1 className="event-heading px-5 pt-3 text-center alegreya-light text-4xl leading-tight text-balance text-event-title">{title}</h1>
+                <BannerTitle title={title} />
             </div>
         );
     }
@@ -63,8 +67,13 @@ export function Banner({
                         <BannerFallback actionHref={fallbackActionHref} actionLabel={fallbackActionLabel} />
                     )}
                 </div>
-                <BannerOverlay title={title} actions={actions} glowVisible={glowVisible} />
+                {titleBelow ? (
+                    <div className="absolute top-0 right-0 z-20 flex flex-col items-end gap-2 p-3">{actions}</div>
+                ) : (
+                    <BannerOverlay title={title} actions={actions} glowVisible={glowVisible} />
+                )}
             </div>
+            {titleBelow && <BannerTitle title={title} />}
         </div>
     );
 }

@@ -135,13 +135,23 @@
         "secondarySession": "Secondary session",
         "emptyPostsTitle": "No posts yet",
         "emptyPostsBody": "Be the first to share a memory, message, or photo.",
+        "emptyInvitationTitle": "Your invitation is empty",
+        "emptyInvitationBody": "Tap Edit to add your names, date, photos and schedule.",
+        "emptyInvitationAction": "Start editing",
+        "draftOnlyYou": "Only you can see it.",
+        "emptyInvitationAlt": "Empty invitation",
         "close": "Close",
+        "graduates": "Graduates",
         "addToCalendar": "Add to calendar",
         "calendarEntry": "Choose what to add",
         "calendarGoogle": "Google Calendar",
         "calendarApple": "Apple Calendar",
         "calendarOutlook": "Outlook.com",
-        "calendarMicrosoft365": "Microsoft 365"
+        "calendarMicrosoft365": "Microsoft 365",
+        "themeNotApplied": {
+            "text": "The theme wasn't applied.",
+            "pick": "Pick theme"
+        }
     },
     "SessionLocationPage": {
         "back": "Back",
@@ -290,6 +300,15 @@
             "manage": "Manage",
             "post": "Post",
             "alerts": "Notifications"
+        }
+    },
+    "FeedBar": {
+        "steps": {
+            "rsvp": "RSVP",
+            "calendar": "Save date",
+            "photo": "Add photo",
+            "wish": "Add wish",
+            "share": "Share"
         }
     },
     "ToolsMenu": {
@@ -478,7 +497,10 @@
         "willYouAttend": "Will you attend?",
         "until": "Until {date}",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "changeAnswer": "Change my answer",
+        "hostNote": "Only guests can reply.",
+        "cancel": "Cancel"
     },
     "OAuthButtons": {
         "continueWithApple": "Continue with Apple"
@@ -644,9 +666,8 @@
             "open": "Open the event",
             "invitation": "See the invitation",
             "eventHint": "See what guests share",
-            "joinLine": "See everyone's photos, share yours and join in on the day.",
+            "joinLine": "Live the day together with everyone",
             "freeAccount": "Free account, in a few seconds",
-            "noAccount": "Without an account",
             "uploadLine": "The hosts get them in their photo album",
             "wishLine": "A message for the wishbook"
         },
@@ -655,24 +676,14 @@
             "line": "Everything is on this page"
         },
         "preview": {
-            "feed": "The event feed",
             "photo": "A guest's photo",
-            "wish": "A wish from a guest",
-            "song": "A song request",
-            "days": "D",
-            "hours": "H",
-            "minutes": "M",
-            "seconds": "S",
-            "story1": "Eleni",
             "story2": "Nikos",
             "story3": "Sofia",
             "story4": "Giorgos",
             "postAuthor": "Maria K.",
-            "postText": "What a night! 🎉",
             "wishAuthor": "Eleni",
             "wishText": "So happy to celebrate with you! ❤️",
-            "songTitle": "September",
-            "songArtist": "Earth, Wind & Fire"
+            "songTitle": "September"
         },
         "guestCode": {
             "uploadButton": "Upload photos",
@@ -1022,6 +1033,12 @@
         "deleteCommentFailed": "Couldn't delete this comment. Please try again.",
         "reportComment": "Report comment"
     },
+    "PostTranslation": {
+        "translate": "Translate",
+        "showOriginal": "Show original",
+        "failed": "Couldn't translate. Try again.",
+        "unavailable": "Translation isn't available right now."
+    },
     "StoryPage": {
         "closeStory": "Close story",
         "userStory": "{name}'s story",
@@ -1075,12 +1092,14 @@
             },
             "plan": {
                 "heading": "How many guests are you inviting?",
+                "headingLite": "Your plan",
                 "upTo": "Up to {count}",
                 "moreThan": "More than {count}",
                 "bestFit": "Best fit for you",
                 "everythingInPlus": "Everything in {plan}, plus",
                 "compare": "Compare all plans",
-                "continue": "Continue"
+                "continue": "Continue",
+                "missing": "Not available for this event: {product}."
             },
             "plans": {
                 "title": "All plans",
@@ -1107,12 +1126,16 @@
             },
             "theme": {
                 "heading": "Choose a look",
-                "line": "You can change it later."
+                "line": "You can change it later.",
+                "previewLabel": "Preview {name}",
+                "pick": "Pick theme",
+                "previewFailed": "This theme can't be shown."
             },
             "review": {
                 "heading": "One last look",
                 "edit": "Edit",
                 "pay": "Pay {amount}",
+                "designFirst": "Design first, pay later",
                 "consentHint": "Tick the boxes to continue."
             },
             "account": {
@@ -1178,6 +1201,11 @@
             "PRIVATE_PARTY": {
                 "title": "Party name",
                 "startAt": "Party date"
+            },
+            "GRADUATION": {
+                "title": "Event name",
+                "startAt": "Ceremony date",
+                "locationName": "Ceremony location"
             }
         },
         "initialSessions": {
@@ -1204,6 +1232,9 @@
             },
             "REUNION": {
                 "title": "Reunion"
+            },
+            "GRADUATION": {
+                "title": "Ceremony"
             }
         },
         "secondarySessions": {
@@ -1212,6 +1243,14 @@
             },
             "BAPTISM": {
                 "title": "Venue"
+            },
+            "GRADUATION": {
+                "title": "Dinner"
+            }
+        },
+        "suggestedSessions": {
+            "GRADUATION": {
+                "title": "Party"
             }
         },
         "endAtPresets": {
@@ -1276,6 +1315,7 @@
             "apply": "Apply",
             "checking": "Checking",
             "applied": "{discount}% discount applied",
+            "saleIsLower": "The current sale already gives more than this code.",
             "invalid": "That code cannot be applied."
         },
         "overview": {
@@ -1362,19 +1402,7 @@
             "guestsSee": "What guests see"
         },
         "invitation": {
-            "notPublished": "Not published",
-            "live": "Live",
-            "offline": "Offline",
-            "liveUntil": "Live until {date}",
-            "edit": "Edit",
-            "extend": "Extend",
-            "empty": "No invitation yet.",
-            "chooseTheme": "Choose a theme",
-            "artAlt": "Drawing of an online invitation",
-            "upgradeBody": "Upgrade your plan to make an online invitation for this event.",
-            "upgradePlan": "Upgrade plan",
-            "addOn": "Add the invitation · {price}",
-            "addOnBody": "Add it to your plan or upgrade to make an online invitation for this event."
+            "edit": "Edit"
         },
         "rsvpBreakdown": {
             "attending": "Attending",
@@ -1403,6 +1431,7 @@
             "body": "Set a start date before publishing.",
             "bodyReadyToPay": "Complete payment to publish.",
             "payAndPublish": "Pay and publish",
+            "designInvitation": "Design the invitation",
             "openingCheckout": "Opening secure checkout...",
             "addStartDate": "Add a start date to publish",
             "retryIn": "Try again in {seconds}s",
@@ -1521,7 +1550,7 @@
                 "uploads": "Uploads by joined guests",
                 "notAvailable": "N/A",
                 "lastJoined": "Last joined",
-                "lastJoinedAt": "Last joined {date, date, medium}",
+                "lastJoinedAt": "{date, date, medium}",
                 "noJoinsYet": "No guests have joined through this code yet.",
                 "lowSlots": "{count} slots left"
             },
@@ -1598,7 +1627,8 @@
                 "loading": "Loading themes…",
                 "current": "Current theme",
                 "saving": "Saving theme…",
-                "saved": "Theme saved"
+                "saved": "Theme saved",
+                "locked": "Needs Save my date"
             },
             "save": "Save changes",
             "saved": "Saved",
@@ -1667,6 +1697,7 @@
         "rsvpPartyAdults": "{count, plural, one {# adult} other {# adults}}",
         "rsvpPartyChildren": "{count, plural, one {# child} other {# children}}",
         "rsvpStats": {
+            "invitationOpens": "Invitation opens: {count}",
             "daysToGo": "{count, plural, one {# day left} other {# days left}}",
             "deadlineLabel": "RSVP deadline",
             "eventDateLabel": "Event date",
@@ -1913,6 +1944,7 @@
             "upgradeScope": "Any upgrade bought after this one is withdrawn too. Your event stays online.",
             "orderScope": "Your event stays online.",
             "instant": "Refunded straight away.",
+            "usedBeforeDate": "Guests have already used this event. Your request will be reviewed by a person and the refund may be smaller.",
             "reviewed": "Because this event's date was changed after payment, your request will be reviewed by a person.",
             "storageAfter": "Your storage limit goes from {from} to {to}. You hold {usage}.",
             "storageOver": "{over} will be over the limit. Unless you free space by {date}, the newest photos and videos above it will be deleted. Download your photos and videos first.",
@@ -1992,7 +2024,8 @@
             "reveal": "Have a discount code?",
             "apply": "Apply",
             "checking": "Checking...",
-            "applied": "{label}: {discount}% off. Plan charge is now {amount}."
+            "applied": "{label}: {discount}% off. Plan charge is now {amount}.",
+            "saleIsLower": "The current sale already gives more than this code. Plan charge is {amount}."
         },
         "items": {
             "planActivation": "{plan} plan activation",
@@ -2034,7 +2067,12 @@
             "datesFixedTitle": "Coverage is fixed at payment",
             "datesFixedBody": "Changing your event date later won't change how long your photos are kept.",
             "keptUntilTitle": "Photos kept until {date}",
-            "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before."
+            "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before.",
+            "invitation": {
+                "keptUntilTitle": "Your event stays online until {date}",
+                "keptUntilBody": "{months, plural, one {# month} other {# months}} from the day you pay. After that everything is permanently deleted. We'll remind you 7 days and 1 day before.",
+                "datesFixedBody": "Changing your event date later won't change how long it stays online."
+            }
         },
         "withdrawalTerms": {
             "title": "Right of withdrawal",
@@ -2241,7 +2279,7 @@
         "invitationCountdown": "Opening the invitation in {seconds, plural, one {# second} other {# seconds}}.",
         "celebration": {
             "heading": "Your event is live",
-            "line": "Share it with your guests so they can start posting."
+            "line": "Share it with your guests."
         }
     },
     "EventCelebration": {
@@ -2345,6 +2383,7 @@
                 "notSet": "Not set",
                 "missing": "No venue session has been added yet.",
                 "mainMissing": "No ceremony session yet. Add it to show it here.",
+                "notAdded": "Not added yet.",
                 "untitled": "Untitled",
                 "editNamed": "Edit {title}",
                 "addNamed": "Add {title}",
@@ -2631,7 +2670,9 @@
             "groom": "Groom",
             "bride": "Bride",
             "dad": "Dad",
-            "mum": "Mum"
+            "mum": "Mum",
+            "he": "He",
+            "she": "She"
         },
         "send": "Send",
         "yourAnswer": "Your answer: {answer}",
@@ -3164,7 +3205,8 @@
             "eventTypesHint": "None picked means every event type.",
             "checks": {
                 "upTo100": "Enter 1 to 100 characters.",
-                "upTo2000": "Enter 1 to 2,000 characters."
+                "upTo2000": "Enter 1 to 2,000 characters.",
+                "upTo80": "Enter 1 to 80 characters."
             },
             "fonts": {
                 "title": "Fonts",
@@ -3194,7 +3236,12 @@
                 "delete": "Delete",
                 "deleteTitle": "Delete this text?",
                 "deleteBody": "Invitations that used it keep their wording.",
-                "deleteConfirm": "Delete text"
+                "deleteConfirm": "Delete text",
+                "kind": "Type",
+                "kinds": {
+                    "invitation": "Invitation text",
+                    "photoPrompt": "Photo prompt"
+                }
             }
         },
         "tabs": {
@@ -3206,7 +3253,7 @@
             "visitors": "Visitors",
             "moduleUsage": "Module usage",
             "costTracking": "Cost tracking",
-            "plans": "Plans",
+            "plans": "Old plans",
             "paidServices": "Paid services",
             "inviart": "INVIART",
             "discountCodes": "Discount codes",
@@ -3216,6 +3263,7 @@
             "reactionTypes": "Reactions",
             "themePresets": "Themes",
             "themeFonts": "Theme fonts",
+            "textStyles": "Text styles",
             "qrCards": "QR cards",
             "invitationThemes": "Themes",
             "billingOps": "Billing ops",
@@ -3233,7 +3281,8 @@
             "phones": "Phones",
             "campaigns": "Campaigns",
             "outreach": "Partner outreach",
-            "outreachRequests": "Requests"
+            "outreachRequests": "Requests",
+            "eventTypes": "Event types"
         },
         "inviart": {
             "title": "INVIART collections",
@@ -3956,7 +4005,9 @@
                 "SHOP_CATEGORY_CREATED": "Shop category created",
                 "SHOP_CATEGORY_UPDATED": "Shop category changed",
                 "SHOP_CATEGORY_DELETED": "Shop category deleted",
-                "SHOP_CATEGORY_COLLECTIONS_CHANGED": "Shop category collections changed"
+                "SHOP_CATEGORY_COLLECTIONS_CHANGED": "Shop category collections changed",
+                "PRICE_SETTINGS_SAVED": "Shared prices changed",
+                "EVENT_TYPE_MODULES_SAVED": "Event type modules changed"
             }
         },
         "errorEvents": {
@@ -4515,7 +4566,6 @@
             "discountEndsAt": "Promotion ends",
             "discountBoundHint": "Blank = live immediately",
             "discountEndsAtHint": "Exclusive. Blank = never expires",
-            "blankUnlimited": "Blank = unlimited",
             "codeHint": "Filled in from the name. Change it only if the backend expects a specific code.",
             "isDefault": "Default",
             "isDefaultHint": "Use this when no plan has been chosen yet.",
@@ -4545,7 +4595,7 @@
         },
         "plans": {
             "loading": "Loading plans...",
-            "sectionTitle": "Plans",
+            "sectionTitle": "Old plans",
             "noEventTypes": "No event types yet.",
             "rail": {
                 "eventTypes": "Event types",
@@ -4630,7 +4680,7 @@
                 "addons": "Add-ons",
                 "danger": "Danger zone",
                 "addonsHint": "Sell modules that are not included in this plan as paid add-ons.",
-                "limitsHint": "Blank means no limit. These caps apply to every event on this plan.",
+                "limitsHint": "These caps apply to every event on this plan.",
                 "promotion": "Promotion",
                 "promotionHint": "A discount inside its window is charged, not just advertised. Leave the percentage blank to run no promotion.",
                 "availability": "Availability"
@@ -4694,18 +4744,10 @@
                 "notIncluded": "Not included",
                 "unlockOnce": "+{price} once",
                 "unlockMonthly": "+{price}/mo",
-                "applicability": {
-                    "label": "Availability for this event type",
-                    "UNSUPPORTED": "Unsupported",
-                    "DEFAULT_ON": "Supported",
-                    "confirmTitle": "Change {module} for {eventType}?",
-                    "confirmBody": "{before} → {after}",
-                    "unsupportedWarning": "The module is removed from every event of this type.",
-                    "confirm": "Apply"
-                },
                 "cell": {
                     "title": "{module} · {plan}",
                     "includedSwitch": "Included in plan",
+                    "comesWith": "Comes with {module}.",
                     "resetToDefault": "Reset to type default",
                     "invalidNumber": "Enter a whole number of at least {min, number}.",
                     "invalidNumberRange": "Enter a whole number from {min, number} to {max, number}.",
@@ -4763,7 +4805,54 @@
                 "submit": "Create",
                 "confirmTitle": "Create {code}?",
                 "confirmBody": "This adds a new catalog plan immediately. Review limits, pricing, and availability before confirming.",
-                "createSuccess": "{plan} created."
+                "createSuccess": "{plan} created.",
+                "savedHidden": "{plan} was saved as hidden. It isn't on sale."
+            },
+            "problems": {
+                "needsPosts": "Guests can't use these without {posts}: {modules}.",
+                "needsPostsOrInvitation": "Guests can't use these without {posts} or {invitation}: {modules}.",
+                "nothingToOpen": "Guests can't open anything on this plan. Add {posts}, {gallery}, {wishbook} or {invitation}.",
+                "priceTooLow": "The price for {months, plural, one {# month} other {# months}} is too low to charge. The minimum is {amount}.",
+                "currency": "We can't charge in {currency}.",
+                "postsRequired": "{posts} can't be removed: {count, plural, one {# event is} other {# events are}} on this plan."
+            },
+            "notices": {
+                "lostUpgrade": "No upgrade from {from} to {to}. Missing: {modules}.",
+                "noExtension": "No extension on sale.",
+                "paidEvents": "This also changes {count, plural, one {# paid event} other {# paid events}}."
+            },
+            "priceTable": {
+                "putOnSale": "Put on sale",
+                "oldPlans": "Old plans",
+                "restore": "Restore old plans",
+                "restoreBody": "The new plans go off sale and the old ones return. Paid events do not change.",
+                "discardBody": "The prices you typed will be lost.",
+                "goesOffSale": "Goes off sale",
+                "saved": "The new prices are on sale.",
+                "columns": {
+                    "product": "Product",
+                    "extension": "12 more months"
+                },
+                "invalidPrice": "Type a price like {example}.",
+                "stale": "The prices changed since you opened them. Check them again.",
+                "planInTable": "This plan is set in the price table.",
+                "typeHasTable": "This event type sells only what is in its price table.",
+                "notices": {
+                    "codes": "{count, plural, one {# discount code works} other {# discount codes work}} only on old plans.",
+                    "addons": "{count, plural, one {# add-on works} other {# add-ons work}} only on old plans.",
+                    "noUpgrade": "{count, plural, one {# paid event} other {# paid events}} will have no upgrade."
+                },
+                "refusals": {
+                    "noPrices": "Add at least one price.",
+                    "mustCostMore": "{plan} must cost at least 5€ more than {other}.",
+                    "campaignTooLow": "The campaign “{campaign}” makes {plan} too cheap to charge. The minimum is {amount}.",
+                    "productNotAvailable": "{product} can't be sold for this event type.",
+                    "noOldPlans": "There are no old plans to restore.",
+                    "oldPlanNotSellable": "{plan} can't go back on sale.",
+                    "incomplete": "Fill this in.",
+                    "tooManySizes": "At most 10 prices. Use bigger steps.",
+                    "moreGuestsCostMore": "More guests must cost more, also for all four."
+                }
             },
             "restore": "Restore",
             "archiveConfirmTitle": "Archive {plan}?",
@@ -4804,20 +4893,9 @@
             "imageRemoveTitle": "Remove the card image?",
             "imageRemoveBody": "The card goes back to its default look.",
             "moduleCopy": {
-                "title": "Module names",
-                "custom": "Custom",
-                "default": "Default",
-                "empty": "No modules are on for this event type.",
                 "loading": "Loading modules…",
-                "name": "Name",
-                "description": "Description",
-                "cardLabel": "Plan card line",
-                "cardLabelHint": "Leave empty to use the name.",
                 "english": "English",
-                "greek": "Greek",
-                "reset": "Reset to default",
-                "resetTitle": "Reset {module} to default?",
-                "resetBody": "The default name and description show again everywhere for this event type."
+                "greek": "Greek"
             }
         },
         "appReviews": {
@@ -4947,6 +5025,23 @@
                 "wishes": "Wishes per event",
                 "qrJoins": "QR joins per event",
                 "qrUploads": "QR uploads per event"
+            }
+        },
+        "translations": {
+            "title": "Translations",
+            "monthLine": "This month: {used} of {budget} characters",
+            "events": "Events: {count}",
+            "empty": "No translations in this range.",
+            "columns": {
+                "languages": "Languages",
+                "taps": "Taps",
+                "savedCopyTaps": "From saved copy",
+                "newTranslations": "New translations",
+                "charsSent": "Characters"
+            },
+            "kinds": {
+                "POST": "Posts",
+                "COMMENT": "Comments"
             }
         },
         "funnel": {
@@ -5307,7 +5402,6 @@
             "moduleAlreadyGranted": "This module is already on for this event. Refresh the page.",
             "moduleCopyIncomplete": "Fill in both English and Greek.",
             "moduleCopyTooLong": "Too long. Shorten it and try again.",
-            "moduleCopyModuleUnsupported": "This module isn't on for this event type.",
             "moduleNotAvailable": "This event type doesn't support that module.",
             "eventAlreadySuspended": "This event is already suspended. Refresh the page.",
             "eventAlreadyClosed": "This event is already closed. Refresh the page.",
@@ -5616,6 +5710,16 @@
                 "duplicate": "Duplicate",
                 "cancel": "Cancel"
             },
+            "design": {
+                "open": "Design",
+                "tabs": {
+                    "style": "Style",
+                    "images": "Images",
+                    "card": "Card"
+                },
+                "cardImage": "Card image",
+                "cardColor": "Card color"
+            },
             "previewOverlay": {
                 "close": "Close preview",
                 "failed": "This theme can't be shown."
@@ -5772,6 +5876,40 @@
                 "cardLabel": "QR card: {title}"
             }
         },
+        "textStyles": {
+            "title": "Text styles",
+            "create": "New style",
+            "empty": "No styles yet.",
+            "loading": "Loading styles",
+            "columns": {
+                "name": "Name",
+                "font": "Font",
+                "size": "Size",
+                "look": "Look"
+            },
+            "fields": {
+                "nameEn": "Name (English)",
+                "nameEl": "Name (Greek)",
+                "font": "Font",
+                "size": "Size",
+                "weight": "Weight",
+                "italic": "Italic",
+                "letterSpacing": "Letter spacing",
+                "case": "Case"
+            },
+            "weight": {
+                "normal": "Normal",
+                "bold": "Bold"
+            },
+            "case": {
+                "normal": "Normal",
+                "upper": "Capitals"
+            },
+            "preview": "Preview",
+            "delete": "Delete",
+            "deleteTitle": "Delete this style?",
+            "deleteBody": "Texts already styled with it keep their look."
+        },
         "themeFonts": {
             "title": "Theme fonts",
             "subtitle": "Heading fonts that theme presets can use for event titles. Each font needs a WOFF2, TTF or OTF file that covers every Greek and Latin letter.",
@@ -5858,7 +5996,14 @@
             "kinds": {
                 "STORAGE_PACK": "Storage pack",
                 "RECURRING_ADDON": "Add-on",
-                "MODULE_UNLOCK": "Module unlock"
+                "MODULE_UNLOCK": "Module unlock",
+                "EXTENSION": "Extension"
+            },
+            "extensions": {
+                "add": "Add extension",
+                "newTitle": "New extension",
+                "save": "Save extension",
+                "alreadySells": "Already sells this length"
             },
             "stats": {
                 "total": "Total services",
@@ -5900,7 +6045,6 @@
                 "billingPeriodHint": "Once any event holds this service, this can no longer be changed. Archive it and create a new one instead.",
                 "billingPeriodMonthly": "One-time",
                 "billingPeriodOnce": "One-time: charged once, on activation only",
-                "billingPeriodMonthlyShort": "Monthly",
                 "billingPeriodOnceShort": "One-time",
                 "availablePlans": "Available event plans",
                 "availablePlansHint": "Choose the event plans that can buy this service. Use every event plan for a global catalog item.",
@@ -6663,6 +6807,355 @@
                 "areas": "Pick at least one area.",
                 "schedule": "The end must be after the start."
             }
+        },
+        "eventTypesPage": {
+            "title": "Event types",
+            "byType": "By event type",
+            "byTypeHint": "Open one to change its prices and modules.",
+            "same": "Same for every event",
+            "sameHint": "A change here reaches every event type.",
+            "saves": "saves {amount}",
+            "guests": "{count} guests",
+            "products": {
+                "INVITATION": "Invitation",
+                "FEED": "Social Feed",
+                "QR": "QR Photo Upload",
+                "WISHBOOK": "Wishbook",
+                "QR_WISHBOOK": "QR + Wishbook",
+                "INVITATION_QR": "Invitation + QR",
+                "INVITATION_BOOK": "Invitation + Wishbook",
+                "INVITATION_QR_BOOK": "Invitation + QR + Wishbook",
+                "ALL": "All four"
+            },
+            "states": {
+                "ON_SALE": "On sale",
+                "NOT_ON_SALE": "Not on sale",
+                "OLD_PLANS": "Old plans",
+                "HIDDEN": "Hidden"
+            },
+            "tabs": {
+                "prices": {
+                    "name": "Prices",
+                    "hint": "Products, guests, photo space",
+                    "showsIn": "Price pages, create event, upgrades",
+                    "affects": "New purchases. Paid events keep what they bought."
+                },
+                "modules": {
+                    "name": "Modules",
+                    "hint": "What each product includes",
+                    "on": "Every event of this type can use it, paid ones too.",
+                    "off": "New events don't get it. Events that have it keep it."
+                }
+            },
+            "facts": {
+                "showsIn": "Shows in",
+                "affects": "Affects",
+                "on": "On",
+                "off": "Off"
+            },
+            "leave": {
+                "title": "Leave without saving?",
+                "body": "Your changes on this tab will be lost.",
+                "stay": "Stay",
+                "confirm": "Leave"
+            },
+            "shared": {
+                "edit": "Edit",
+                "ofThePrice": "of the price",
+                "result": "What it does to each event type",
+                "blocks": {
+                    "wishbook": "Wishbook",
+                    "discounts": "Discounts",
+                    "extension": "12 more months"
+                },
+                "hints": {
+                    "wishbook": "Its price on its own.",
+                    "discounts": "When products are bought together.",
+                    "extension": "To keep an event for another year."
+                },
+                "fields": {
+                    "wishbookAmountMinor": "Wishbook",
+                    "twoPercent": "Any 2 products",
+                    "threePercent": "Any 3 products",
+                    "withFeedPercent": "Invitation + Social Feed",
+                    "extensionPercent": "Part of the price"
+                }
+            },
+            "tips": {
+                "worksFrom": "Works from {min}.",
+                "worksBetween": "Works from {min} to {max}.",
+                "worksUpTo": "Works up to {max}%.",
+                "empty": "Empty: not sold.",
+                "atLeast": "At least {min}.",
+                "atMost": "At most {max}.",
+                "atLeastBecause": "At least {min}, because of {types}.",
+                "atMostBecause": "At most {max}, because of {types}.",
+                "noneWorks": "Doesn't work with the other numbers."
+            },
+            "prices": {
+                "about": {
+                    "INVITATION": "With this event's own designs.",
+                    "QR": "No guest limit. The photo space is the limit.",
+                    "WISHBOOK": "One price for every event.",
+                    "FEED": "Includes QR Photo Upload and Wishbook. The price goes up with the guests."
+                },
+                "photoSpace": "Photo space",
+                "fits": "About {photos} photos and {videos} videos",
+                "from": "From",
+                "every": "Every",
+                "to": "Up to",
+                "guestsUnit": "guests",
+                "guests": "Guests",
+                "endsAt": "Ends at {count}",
+                "fields": {
+                    "from": "Guests at the first price",
+                    "every": "Guests in each step",
+                    "add": "Added in each step",
+                    "to": "Most guests"
+                },
+                "startFrom": "Start from another event type",
+                "together": "When bought together",
+                "togetherHint": "Prices are added up, the discount comes off, and the result ends in ,99.",
+                "allTitle": "Invitation + Social Feed (all four), −{percent}%",
+                "addedUp": "Added up",
+                "willChange": "{count, plural, one {# price} other {# prices}} will change",
+                "willGoOnSale": "{count, plural, one {# price} other {# prices}} will go on sale",
+                "keepSpace": "{count, plural, one {# paid event keeps the space it bought} other {# paid events keep the space they bought}}."
+            },
+            "modules": {
+                "always": "Always there:",
+                "turnedOn": "On: {names}.",
+                "turnedOff": "Off: {names}.",
+                "inProduct": "{name} ({product})",
+                "settings": "Settings",
+                "rename": "Rename modules",
+                "cards": {
+                    "invitation": {
+                        "name": "Invitation",
+                        "about": "What a host can add to the invitation.",
+                        "showsIn": "Invitation editor, setup guide"
+                    },
+                    "socialFeed": {
+                        "name": "Social Feed",
+                        "about": "What hosts and guests can use.",
+                        "showsIn": "The feed and its menu"
+                    }
+                },
+                "names": {
+                    "title": "Module names",
+                    "more": "Description and short name",
+                    "empty": "Empty: the usual name.",
+                    "field": "{module}, {field}, {language}",
+                    "name": "Name",
+                    "description": "Description",
+                    "cardLabel": "Short name",
+                    "discardBody": "The names you typed will be lost."
+                },
+                "about": {
+                    "sections": {
+                        "coupleNames": "Both names, written large.",
+                        "coupleProfiles": "Their photos, words and parents.",
+                        "weddingSponsors": "Names and photos.",
+                        "ourStoryProposal": "How it happened, with photos.",
+                        "coupleContact": "The couple's phones.",
+                        "baby": "The child's name and photo.",
+                        "parentsPhoto": "Names and photo.",
+                        "godparents": "Names and photo.",
+                        "graduates": "Everyone who graduates.",
+                        "countdown": "Days left until the event.",
+                        "locations": "Where it happens, with maps.",
+                        "gallery": "Photos the host adds.",
+                        "dressCode": "What to wear, with colours.",
+                        "accommodation": "Where guests can sleep.",
+                        "faq": "Questions guests ask.",
+                        "contact": "Who to call."
+                    },
+                    "modules": {
+                        "rsvp": "Guests say if they're coming and how many.",
+                        "stories": "Moments that stay for a short time.",
+                        "playlist": "Guests suggest songs and vote.",
+                        "member_roles": "Guests pick a role, like best man.",
+                        "co_hosts": "Others who help manage the event.",
+                        "vendors": "The professionals, shown on the event.",
+                        "wishlist": "The hosts' bank details for a monetary gift.",
+                        "quiz_polls": "A quiz about the hosts, and polls.",
+                        "theme": "A picture and a colour for the event.",
+                        "he_or_she": "Guests guess before the reveal."
+                    }
+                },
+                "discardSettings": "Your changes to the settings will be lost."
+            }
+        }
+    },
+    "SectionStart": {
+        "text": {
+            "contactTitleBaptism": "Get in touch with my parents",
+            "contactTitle": "Get in touch with us",
+            "galleryTitle": "Our photos",
+            "giftTitleBaptism": "Optional baptism gift list",
+            "giftTitle": "Optional gift list",
+            "dad": "Dad",
+            "mom": "Mom",
+            "myParents": "My parents",
+            "godparents": "Godparents",
+            "parents": "Parents",
+            "graduatesTitle": "Our graduates",
+            "countdownLabel": "See you in...",
+            "rsvpTitle": "We'd love to have you with us",
+            "stayTitle": "Stay",
+            "staySubtitle": "For guests coming from afar, here are some places to stay.",
+            "programWedding": "Wedding schedule",
+            "programBaptism": "Baptism schedule",
+            "programEvent": "Event schedule",
+            "programIcons": "Schedule",
+            "programSubtitle": "Our day at a glance",
+            "programSubtitleBaptism": "The baptism day at a glance",
+            "faqTitle": "FAQ",
+            "groom": "The groom",
+            "bride": "The bride",
+            "family": "Family",
+            "coupleContactTitle": "Contact the couple",
+            "coupleContactBride": "Bride",
+            "coupleContactGroom": "Groom",
+            "sponsorsTitle": "Best man & maid of honour",
+            "storyHowWeMet": "How we met",
+            "storyProposal": "The proposal",
+            "dressCodeNote": "We'd love you to wear these colours on our big day."
+        },
+        "hints": {
+            "invitationWedding": "We'd love you to join us at our wedding.",
+            "invitationBaptism": "We'd love you to join us at our little one's baptism.",
+            "invitationOther": "We'd love you to join us at our event.",
+            "phone": "Phone",
+            "accountHolder": "Account holder",
+            "bank": "Bank",
+            "iban": "IBAN",
+            "babyName": "Baby's name",
+            "babyMessage": "I came into the world with lots of love and can't wait to celebrate my baptism with you.",
+            "fullName": "Full name",
+            "names": "Names",
+            "venueName": "Venue name",
+            "address": "Address",
+            "receptionNote": "Reception follows at the same venue.",
+            "rsvpDeadline": "Please reply by…",
+            "placeName": "Place name",
+            "email": "Email",
+            "name": "Name",
+            "parentsNames": "Parents' names",
+            "sponsorsList": "One name per line",
+            "storyHowWeMet": "We met through friends! Write your own story here…",
+            "storyProposal": "After years together, the proposal finally came!",
+            "faqQuestion1": "What should I wear?",
+            "faqAnswer1": "Whatever makes you feel comfortable.",
+            "faqQuestion2": "Is there parking?",
+            "faqAnswer2": "Yes, there's parking near the venue.",
+            "program": {
+                "weddingCeremony": "Wedding ceremony",
+                "reception": "Reception",
+                "dancing": "Dancing & party",
+                "baptismCeremony": "Baptism ceremony",
+                "eventStarts": "Event starts",
+                "sacrament": "Ceremony",
+                "ceremony": "Ceremony",
+                "church": "Church",
+                "welcome": "Welcome",
+                "welcomingGuests": "Welcoming guests",
+                "lunch": "Lunch / Treats",
+                "atReception": "At the reception venue",
+                "cake": "Cake",
+                "dessert": "Time for dessert",
+                "party": "Party",
+                "timeToParty": "Time to party!",
+                "welcomeDrink": "Welcome Drink",
+                "firstDance": "First Dance",
+                "firstSong": "Our first song",
+                "partyTime": "Party Time",
+                "start": "Start",
+                "mainMoment": "Main moment"
+            }
+        }
+    },
+    "FeedSections": {
+        "schedule": {
+            "attending": "Attending",
+            "declined": "Declined"
+        },
+        "prompt": {
+            "question": "What should guests photograph?",
+            "placeholder": "Show us your best dance move",
+            "thenAndNow": "Then & now: post an old photo with the graduate"
+        },
+        "pinned": {
+            "photoAlt": "Photo {number} of {count}"
+        }
+    },
+    "FeedLayout": {
+        "invitation": "Invitation",
+        "socialFeed": "Social Feed",
+        "modeSwitchTip": {
+            "title": "Invitation and Social Feed",
+            "body": "Switch between the invitation and the guests' photos and posts."
+        },
+        "madeWith": "Made with",
+        "membersOnly": "Members only",
+        "membersOnlyNote": "Only people logged in to their account see this section.",
+        "readyTexts": {
+            "title": "Ready-made texts",
+            "loadFailed": "We couldn't load the texts."
+        },
+        "locked": {
+            "join": "Sign in and join the event",
+            "feed": "Photos and posts"
+        }
+    },
+    "FeedModuleBlocks": {
+        "galleryUpload": "Upload photos",
+        "galleryUploadFirst": "Upload the first",
+        "galleryMore": "{count} more",
+        "wishWrite": "Write a wish",
+        "wishAll": "All wishes ({count})",
+        "wishMine": "Your wishes ({count})",
+        "wishWriteYours": "Write your wish…",
+        "wishNone": "No wishes yet.",
+        "wishPosition": "Wish {n} of {total}"
+    },
+    "FeedEditor": {
+        "addIntro": "Add any section you like to your digital invitation",
+        "addPhoto": "Add photo",
+        "background": {
+            "color": "Background color"
+        },
+        "bar": "Editing tools",
+        "banner": {
+            "startEditing": "Start editing",
+            "title": "Want more customization?",
+            "unlock": "Unlock",
+            "features": {
+                "themes": "Pick a design",
+                "text": "Edit the text",
+                "photos": "Add your photos",
+                "order": "Move sections around",
+                "membersOnly": "Choose what only members see"
+            }
+        },
+        "design": "Design",
+        "edit": "Edit",
+        "moduleOpen": "Open",
+        "premium": "Premium",
+        "premiumLess": "Show less",
+        "premiumMore": "Show more",
+        "saveFailed": "Couldn't save your changes. Please try again.",
+        "style": "Style",
+        "themes": "Themes",
+        "tour": {
+            "addBody": "Use + to add a section after the one you selected.",
+            "sectionToolsBody": "Tap a section to see its tools.",
+            "previewBody": "The eye shows the page as your guests will see it.",
+            "saveBody": "Guests see your changes after you tap Save.",
+            "saveTitle": "Save your changes",
+            "textBody": "Tap a text to edit it.",
+            "themesBody": "Change the look of the whole page.",
+            "welcomeBody": "Tap anything you want to change and edit it right on the page."
         }
     },
     "FeedQuickActions": {
@@ -6795,12 +7288,38 @@
         "theme": {
             "name": "Theme",
             "description": "An illustration and background colour for the event."
+        },
+        "vendors": {
+            "name": "Vendors"
         }
     },
     "Durations": {
         "label": "Duration",
         "short": "{count}m",
         "months": "{count, plural, one {# month} other {# months}}"
+    },
+    "PlanNames": {
+        "products": {
+            "INVITATION": "Digital invitation",
+            "FEED": "Social Feed",
+            "QR": "QR Photo Upload",
+            "WISHBOOK": "Digital guest book",
+            "QR_WISHBOOK": "QR + guest book",
+            "INVITATION_QR": "Invitation + QR",
+            "INVITATION_BOOK": "Invitation + guest book",
+            "INVITATION_QR_BOOK": "Invitation + QR + guest book",
+            "ALL": "All four together"
+        },
+        "sized": "{product}, up to {count} guests",
+        "guests": "Up to {count} guests"
+    },
+    "PricedExtras": {
+        "heading": "Premium · Extra options",
+        "included": "Included",
+        "saving": "You save {amount}",
+        "from": "From {price}",
+        "discount": "Discount",
+        "total": "Total"
     },
     "PlanUsage": {
         "currentPlan": "Current plan: {plan}",
@@ -6875,8 +7394,8 @@
         "downloadSelected": "Download {count}",
         "selectionTooLarge": "A download of selected items is limited to {size}. Select fewer, or download everything.",
         "download": "Download",
-        "selectMedia": "Select {filename}",
-        "unselectMedia": "Unselect {filename}",
+        "selectMedia": "Select: {description}",
+        "unselectMedia": "Unselect: {description}",
         "selectionDownloadFailed": "We couldn't download those files. Please try again.",
         "moduleUnavailable": "This isn't available on this event's current plan.",
         "deletedReadOnly": "Read-only. This event will be deleted on {date}.",
@@ -6975,6 +7494,7 @@
         },
         "lines": {
             "join": "Scan to join",
+            "invitation": "Scan to see the invitation",
             "gallery": "Scan to add your photos",
             "guestWish": "Scan to leave a wish",
             "guestBoth": "Scan to add your photos or leave a wish"
@@ -7106,6 +7626,12 @@
         "eventStartTooFarAhead": "This date is too far ahead for your plan's coverage.",
         "eventCreationLocked": "An admin has limited event creation for this account.",
         "eventDraftLimitReached": "You have too many events waiting to be published. Publish or delete one to start another.",
+        "feedLayoutDraftPhotoLimit": "You can add up to 15 photos until you publish.",
+        "unpaidEventLimitReached": "You created too many events without publishing. Try again in a few days.",
+        "invitationTrialLimit": "You already have 2 unfinished invitations. Delete one to start another.",
+        "invitationTrialsOff": "You can't start a new invitation right now. Try again later.",
+        "invitationTrialUploadsPaused": "You can't upload photos right now. Try again later.",
+        "invitationTrialPlanChosen": "You already chose a plan for this invitation.",
         "eventNotDraft": "This event has already been published.",
         "planNotPurchasable": "This plan cannot be bought directly. Contact us to switch to it.",
         "planTierNotAvailableForEventType": "This plan is not available for the selected event type. Choose a different plan or event type.",
@@ -7383,7 +7909,12 @@
         "moderationMemberIsHost": "Hosts can't be removed from their event. Suspend the account instead.",
         "moderationTargetProtected": "Admin accounts can't be suspended here.",
         "collaboratorBrandingIncomplete": "This partner's card is incomplete.",
-        "partnerBrandingNoticeOutdated": "The partner notice has changed. Please review it again."
+        "partnerBrandingNoticeOutdated": "The partner notice has changed. Please review it again.",
+        "inquiryDateOutOfRange": "Pick a date from today up to three years ahead.",
+        "inquiryContactRequired": "Add a phone or an email.",
+        "inquiryConsentRequired": "Tick the box to send.",
+        "inquiryAlreadySent": "You already asked them.",
+        "inquiryDailyLimitReached": "You've sent the most requests for today. Try again tomorrow."
     },
     "LandingPage": {
         "forBusiness": {
@@ -8221,11 +8752,16 @@
             "recipientLabelPlaceholder": "Anna & Nikos",
             "giverDisplayName": "From",
             "giverDisplayNamePlaceholder": "Aunt Maria",
-            "recipientEmail": "Their email (optional)",
+            "recipientEmail": "Their email",
             "recipientEmailHint": "If they sign in with this email, they won't need the PIN."
         },
         "manage": {
-            "intro": "Give this event to someone else. They claim it with a card you print.",
+            "illustrationAlt": "Gift box with the gift card",
+            "steps": [
+                { "title": "Add who it's for", "body": "Write their name and yours." },
+                { "title": "Print the card", "body": "You get a card with a QR code and a PIN." },
+                { "title": "They scan and claim", "body": "They scan the QR, sign in and enter the PIN. The event becomes theirs." }
+            ],
             "setUp": "Set up gift",
             "editTitle": "Edit gift",
             "edit": "Edit",
@@ -8235,7 +8771,6 @@
             "recipient": "For",
             "giver": "From",
             "email": "Email",
-            "none": "None",
             "status": {
                 "NOT_ISSUED": "No card yet.",
                 "ISSUED": "Card ready. Not claimed yet.",
@@ -8347,6 +8882,7 @@
     },
     "PartnerCard": {
         "visit": "Visit website",
+        "visitShort": "Website",
         "newTab": "(opens in a new tab)",
         "roles": {
             "PLANNER": "Planner",
@@ -8380,7 +8916,7 @@
         "analyticsLabel": "Analytics",
         "analyticsBody": "Lets Google Analytics count visits and see which pages people use, and lets us see which of our links led to a sign-up or a sale.",
         "adsLabel": "Advertising",
-        "adsBody": "Lets Google Ads and Meta measure which ads bring people to StoryWall.",
+        "adsBody": "Lets Google Ads, Meta and TikTok measure which ads bring people to StoryWall.",
         "save": "Save",
         "close": "Close",
         "openSettings": "Cookie settings"
@@ -9214,7 +9750,7 @@
                 {
                     "label": "Guestbook as a PDF",
                     "app": "Sometimes, at extra cost",
-                    "storywall": "From the STORY package"
+                    "storywall": "In packages with a guest book"
                 }
             ],
             "note": "With the QR code, invitation, RSVPs and guestbook. <strong>From {price}.</strong>"
@@ -9339,7 +9875,7 @@
                 },
                 {
                     "q": "How many photos and videos can guests upload?",
-                    "a": "Thousands of photos and videos. START includes 15 GB, STORY 25 GB and SIGNATURE 50 GB. A phone photo is usually a few MB, while videos take up more space. Each guest can select up to 10 files at a time."
+                    "a": "Thousands of photos and videos. The space depends on your package. A phone photo is usually a few MB, while videos take up more space. Each guest can select up to 10 files at a time."
                 },
                 {
                     "q": "Is it better than a WhatsApp group or a shared Google Photos album?",
@@ -9564,7 +10100,7 @@
             "removeNamed": "Remove {name}",
             "seats": "{used} / {max}",
             "full": "This event has reached its vendor limit.",
-            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}.",
+            "fullWithUpgrade": "This event has reached its vendor limit. Upgrade to {plan} for {count, plural, one {# vendor} other {# vendors}}.",
             "seatsSpoken": "{used} of {max} vendor seats used",
             "sceneAlt": "Vendors at an event: {types}",
             "can": {
@@ -9801,6 +10337,35 @@
             "title": "Vendors",
             "empty": "No vendors.",
             "joined": "Joined {date}"
+        },
+        "inquiry": {
+            "ask": "Ask about my date",
+            "alreadySent": "Already sent",
+            "sheetTitle": "Ask {name}",
+            "date": "Your event date",
+            "phone": "Phone",
+            "email": "Email",
+            "note": "Message (optional)",
+            "consent": "Share my name, contact details and this request with {name}.",
+            "dateRequired": "Pick a date.",
+            "contactRequired": "Add a phone or an email.",
+            "send": "Send",
+            "sending": "Sending…",
+            "sent": "Sent. {name} will contact you.",
+            "sentBefore": "You've already sent your request. {name} will contact you.",
+            "partnerUnavailable": "{name} can't take requests here anymore.",
+            "close": "Close"
+        }
+    },
+    "UploadFrame": {
+        "add": "Add frame",
+        "unframed": "Some photos were uploaded without the frame.",
+        "setting": "Photo frame",
+        "none": "No frame",
+        "designs": {
+            "CLASSIC": "Classic",
+            "LAUREL": "Laurel",
+            "CONFETTI": "Confetti"
         }
     },
     "ImageAlt": {
@@ -9809,6 +10374,7 @@
         "eventCover": "Event cover photo",
         "eventCoverOf": "Cover photo of {name}",
         "photoPreview": "Photo preview",
+        "uploadFramePreview": "Graduation frame preview",
         "profilePhoto": "Profile photo",
         "profilePhotoOf": "Profile photo of {name}",
         "themeIllustration": "{name} theme",
@@ -9826,9 +10392,12 @@
         "appIcon": "StoryWall app icon",
         "location": "Location",
         "guestPhoto": "Guest photo",
+        "guestVideo": "Guest video",
         "photoBy": "Photo by {name}",
+        "videoBy": "Video by {name}",
         "qrUploadSent": "Photos sent",
-        "qrWishSent": "Wish sent"
+        "qrWishSent": "Wish sent",
+        "inquirySent": "Inquiry sent"
     },
     "VendorPages": {
         "breadcrumb": "For business",
@@ -10287,9 +10856,7 @@
             "trendLabel": "Views per month: {values}",
             "trendPoint": "{month}: {views}",
             "emptyTitle": "No numbers yet",
-            "emptyBody": "Your numbers show up here once guests see you at an event.",
-            "partnerPrompt": "Partners also see views and card taps.",
-            "becomePartner": "Become a partner"
+            "emptyBody": "Your numbers show up here once guests see you at an event."
         },
         "events": {
             "title": "Your events",
@@ -10302,20 +10869,19 @@
             "loadFailed": "Couldn't load your events.",
             "retry": "Try again"
         },
-        "content": {
-            "title": "Your content",
-            "proItems": "Photos and videos",
-            "storage": "Storage used"
+        "inEvent": {
+            "title": "In each event"
+        },
+        "services": {
+            "title": "Your services",
+            "comingSoon": "Coming soon"
         },
         "previews": {
-            "title": "How guests see you",
-            "feedCard": "Your card in the feed",
             "variants": {
                 "FEATURE_CARD": "Large card",
                 "COMPACT_ROW": "Compact row",
                 "CREDIT": "Credit line"
             },
-            "sneakPeek": "A first look post",
             "sampleCaption": "A first look at the day."
         },
         "contact": {
@@ -10336,10 +10902,34 @@
             "close": "Close",
             "topicRequired": "Pick a topic.",
             "messageRequired": "Write a message."
+        },
+        "inquiries": {
+            "title": "Guest inquiries",
+            "emptyTitle": "No inquiries yet",
+            "emptyBody": "Guests can ask about your dates from your events.",
+            "loadFailed": "Couldn't load inquiries.",
+            "new": "New",
+            "date": "Date",
+            "event": "Event",
+            "call": "Call",
+            "writeEmail": "Email",
+            "note": "Message",
+            "markDone": "Mark done",
+            "markNew": "Mark as new",
+            "close": "Close"
         }
     },
     "InvitationRenderer": {
         "mainArtAlt": "Invitation artwork",
+        "defaultLookAlt": {
+            "wedding": "White chapel with a blue dome above the sea at sunset",
+            "baptism": "Baptismal font, candle and christening gown outside an island chapel",
+            "birthday": "Birthday cake with candles and balloons by the sea",
+            "graduation": "Graduation cap, diploma and olive wreath on university steps",
+            "babyShower": "Baby pram, teddy bear, gifts and balloons in a garden in bloom",
+            "genderReveal": "Pink and blue balloons rising from a box by the sea",
+            "evening": "Candlelit table under string lights above the sea in the evening"
+        },
         "imageAlt": "Invitation decoration",
         "linkFallback": "See more"
     },
@@ -10467,6 +11057,7 @@
         "planMissingTitle": "Your plan doesn't include the invitation.",
         "planEndedTitle": "Your event's plan has ended.",
         "addOnTitle": "Add the invitation to your plan",
+        "planAddOn": "+ {name} · {price}",
         "seePlan": "See plan",
         "notNow": "Not now",
         "signInTitle": "Sign in to publish",
@@ -10495,6 +11086,8 @@
             "previewBody": "The eye shows the invitation as your guests will see it.",
             "sectionToolsTitle": "Section tools",
             "sectionToolsBody": "Each section has its own tools.",
+            "photosTitle": "Edit photos",
+            "photosBody": "Each photo has its own tools.",
             "publishTitle": "Publish your invitation",
             "publishBody": "When you're ready, tap Publish to share it with your guests."
         },
@@ -10515,7 +11108,6 @@
         "thisText": "This text",
         "thisSection": "This section",
         "everyText": "Every text",
-        "apply": "Apply",
         "cancel": "Cancel",
         "addText": "Add text",
         "addTitle": "Title",
@@ -10542,6 +11134,8 @@
         },
         "sections": {
             "add": "Add section",
+            "addSpacer": "Space",
+            "addLink": "Link button",
             "nothingToAdd": "There are no more sections to add.",
             "hide": "Hide section",
             "show": "Show section",
@@ -10553,6 +11147,7 @@
             "drag": "Drag to move",
             "deleteTitle": "Delete this section?",
             "deleteBody": "The «{name}» section will be removed from the invitation.",
+            "deleteBodyFeed": "The «{name}» section will be removed from the feed.",
             "deleteConfirm": "Delete",
             "deleteCancel": "Cancel",
             "dragInstructions": "Press space to pick up a section. Use the arrow keys to move it, space to drop it, or escape to cancel.",
@@ -10562,7 +11157,7 @@
             "cancelled": "The {name} section is back where it was."
         },
         "sectionNames": {
-            "top": "Top section",
+            "top": "Top",
             "baby": "Baby",
             "parentsPhoto": "Parents",
             "godparents": "Godparents",
@@ -10570,28 +11165,36 @@
             "invitation": "Invitation text",
             "date": "Date",
             "countdown": "Countdown",
-            "locations": "Church & reception",
-            "parents": "Parents & godparents",
+            "locations": "Places",
+            "parents": "Families",
             "rsvp": "RSVP",
-            "gift": "Gift list / IBAN",
+            "gift": "Gift - Bank account",
             "accommodation": "Accommodation",
             "program": "Event schedule",
+            "programWedding": "Wedding schedule",
+            "programBaptism": "Baptism schedule",
             "programIcons": "Schedule with icons",
             "contact": "Contact",
-            "gallery": "Gallery / Carousel",
+            "gallery": "Gallery",
             "faq": "FAQ",
             "blank": "Blank section",
             "photo": "Photo",
             "coupleNames": "Couple's names",
-            "ourStoryProposal": "Our story",
+            "ourStoryProposal": "Our Story - The proposal",
             "dressCode": "Dress code",
             "coupleContact": "Couple contact",
-            "weddingSponsors": "Wedding sponsors",
+            "weddingSponsors": "Best man & maid of honour",
+            "graduates": "Graduates",
             "coupleProfiles": "The couple",
             "coupleProfilesSimple": "The couple (no photos)",
-            "weddingSponsorsSimple": "Wedding sponsors (no photos)",
+            "weddingSponsorsSimple": "Best man & maid of honour (no photos)",
             "photoFrame": "Framed photo",
-            "footer": "Footer"
+            "footer": "Footer",
+            "feedCover": "Cover",
+            "feedDetails": "Details",
+            "feedRsvp": "RSVP",
+            "feedPrompt": "Photo prompt",
+            "feedPinned": "Pinned photos"
         },
         "eventPhotos": {
             "title": "Event photos",
@@ -10602,7 +11205,9 @@
             "note": "This comes from your event. Change it in the event's settings.",
             "settings": "Event settings",
             "rsvp": "RSVP",
-            "schedule": "Event schedule"
+            "schedule": "Event schedule",
+            "visitorNote": "This comes from the details you gave.",
+            "change": "Change"
         },
         "photos": {
             "upload": "Upload photo",
@@ -10615,6 +11220,7 @@
                 "size": "The file is over 10 MB.",
                 "failed": "The photo didn't upload. Try again.",
                 "full": "You've reached the photo limit.",
+                "draftFull": "You can add up to 15 photos until you publish.",
                 "galleryFull": "The gallery already has 10 photos."
             },
             "move": "Move photo",
@@ -10688,6 +11294,14 @@
                 "split": "Split",
                 "triple": "Triple",
                 "calendar": "Calendar"
+            },
+            "graduatesStyle": "Style",
+            "graduatesStyles": {
+                "plain": "Plain",
+                "cap": "Cap",
+                "stickers": "Stickers",
+                "polaroids": "Polaroids",
+                "cover": "Cover"
             },
             "language": "Language",
             "languages": {
@@ -10767,15 +11381,12 @@
             },
             "titleFont": "Title font",
             "iconTitleColor": "Icon and title color",
-            "bride": "Bride",
-            "groom": "Groom",
             "places": {
                 "ceremony": "Ceremony",
                 "welcome": "Welcome",
                 "reception": "Reception"
             },
             "colors": "Colors",
-            "addColor": "Add color",
             "removeColor": "Remove color {color}",
             "questions": "Questions",
             "addQuestion": "Add question",
@@ -10783,7 +11394,12 @@
             "name": "Name",
             "address": "Address",
             "addGodparent": "Add godparent",
-            "addSponsor": "Add sponsor",
+            "addSponsor": "Add person",
+            "addGraduate": "Add graduate",
+            "funFacts": "Fun facts",
+            "addFunFact": "Add fun fact",
+            "degree": "Degree",
+            "university": "University",
             "untitled": "Untitled",
             "reorder": "Drag to reorder",
             "listDrag": {
@@ -10929,5 +11545,1810 @@
         "heading": "Invitations and more by INVIART",
         "cta": "See it on INVIART",
         "was": "Was"
+    },
+    "InvitationSetup": {
+        "steps": {
+            "role": "Your role",
+            "names": "Your names",
+            "place": "When and where",
+            "photo": "Your photo",
+            "text": "Your invitation text",
+            "extras": "What else would you like to show?"
+        },
+        "baptism": {
+            "names": "Your baby's name",
+            "photo": "Your baby's photo"
+        },
+        "photoLine": "It goes at the top of the invitation.",
+        "graduatesLine": "They go at the top of the invitation.",
+        "receptionAsk": "There is a reception afterwards",
+        "ownText": "Write your own",
+        "ourStory": "Our story",
+        "ready": "Your invitation is ready",
+        "see": "See the invitation",
+        "guide": "Invitation guide",
+        "deleteReception": {
+            "title": "Delete the reception?",
+            "body": "It will be removed from the schedule too."
+        }
+    },
+    "InvitationTrial": {
+        "keptNote": "We keep the invitation for 7 days after your last change. It opens only in this browser.",
+        "notRemembered": "If you close this page, your invitation will be lost.",
+        "saveToAccount": "Save to my account",
+        "savedNote": "The invitation is in your account. If you don't publish it, it's deleted 30 days after your last change.",
+        "adminNote": "Admins can't publish from here.",
+        "publishFailed": "Something went wrong and you haven't been charged. Your invitation is saved. Try again.",
+        "gone": {
+            "title": "We can't open this invitation",
+            "signedOut": "If you have an account, sign in. Without one, invitations are deleted 7 days after the last change.",
+            "signedIn": "Unpublished invitations are deleted 30 days after the last change.",
+            "startAgain": "Start again"
+        },
+        "unfinished": {
+            "heading": "Unfinished invitations",
+            "deletedOn": "It will be deleted on {date} if nothing changes."
+        },
+        "delete": {
+            "title": "Delete invitation?",
+            "body": "The invitation and its photos are deleted. This can't be undone."
+        }
+    },
+    "SiteHome": {
+        "meta": {
+            "title": "Digital Invitations, Guest Photos & Guest Book | StoryWall",
+            "description": "One private place for your event: digital invitation with RSVP, social feed, guest photos by QR code and a digital guest book. No app to download."
+        },
+        "h1": "Invitations,<br></br> <n>guest photos</n><br></br> <n>and guest book</n><br></br> <g>all in one place</g>",
+        "hero": {
+            "for": "For <word></word>",
+            "words": ["Weddings", "Baptisms", "Gender Reveals", "Parties"],
+            "lead": "Send your invitation with one link. On the day, guests share their photos with a QR code and leave you a message. It all stays in one private place, just for you and your guests.",
+            "example": "See a live example",
+            "free": "Designing your invitation is free.<br></br> You pay only when you publish it.",
+            "experience": "Step inside the StoryWall experience.",
+            "phone": "StoryWall wedding feed on a phone, with guest photos, stories and comments",
+            "newPost": "New post: Post, Story or Song",
+            "menu": {
+                "post": "Post",
+                "story": "Story",
+                "song": "Song"
+            }
+        },
+        "tryFree": "Try it free",
+        "seeDemo": "See the demo",
+        "how": {
+            "eyebrow": "How it works",
+            "heading": "Three steps.<br></br> One story.",
+            "steps": {
+                "create": {
+                    "title": "Create",
+                    "text": "Set up your invitation and your event's StoryWall in minutes."
+                },
+                "share": {
+                    "title": "Share",
+                    "text": "Send the link or show the QR code and everyone's in. No app to download."
+                },
+                "unfold": {
+                    "title": "Watch it unfold",
+                    "text": "Posts, stories, photos, messages and reactions before, during and after your event."
+                }
+            }
+        },
+        "invitation": {
+            "eyebrow": "<b>Free</b> until you publish",
+            "name": "<b>Digital</b> invitations",
+            "big": "Ready in minutes.<br></br> <g>Your whole event in one link!</g>",
+            "copy": "Pick a design, add your details and send one link. Guests see the schedule and maps on their phone and RSVP with one tap.",
+            "more": "All about digital invitations",
+            "baptismAlt": "Digital baptism invitation on a phone",
+            "weddingAlt": "Digital wedding invitation on a phone"
+        },
+        "feed": {
+            "eyebrow": "Your event's own private social feed",
+            "name": "StoryWall <b>Social Feed</b>",
+            "big": "This is where the magic happens!",
+            "copy": "The best moments end up on 100 phones,<br></br> in group chats<br></br> and in stories that vanish after 24 hours.<br></br> In the Social Feed, they all stay together.",
+            "checks": {
+                "posts": "<b>Posts</b> and <b>stories</b> with photos and videos",
+                "private": "<b>For your guests only</b>, no app needed",
+                "reactions": "<b>Comments</b> & <b>reactions</b>, just like social media"
+            },
+            "more": "Explore the Social Feed",
+            "postAlt": "Post with a photo, reactions and comments in a private wedding social feed",
+            "feedAlt": "Private wedding social feed on a phone: photo of the couple, stories and posts",
+            "newPost": "New post",
+            "song": {
+                "date": "date",
+                "month": "month",
+                "time": "time",
+                "clock": "7:30 PM",
+                "text": "\"Perfect\" by Ed Sheeran was just added",
+                "ago": "52d ago",
+                "action": "View songs"
+            },
+            "reply": {
+                "name": "Theodora",
+                "ago": "1 day ago",
+                "answer": "Yes, 3 people"
+            },
+            "included": {
+                "heading": "Social Feed packages include",
+                "qr": "QR Photo Upload",
+                "rsvp": "RSVP tracking",
+                "wishbook": "Digital guest book"
+            }
+        },
+        "qr": {
+            "eyebrow": "<b>Every guest,</b> a photographer",
+            "name": "<b>QR Photo Upload</b>",
+            "big": "Photos and videos, all in one place!",
+            "quote": "\"Who has the video of the first dance?\"",
+            "question": "You'll be asking for months after the event.",
+            "copy": "Put a QR code on the tables. Guests scan it and upload photos and videos from their phone. You download everything in one click.",
+            "more": "How QR photo sharing works",
+            "pageAlt": "Event QR code page on a phone: upload photos, leave a message",
+            "galleryAlt": "Gallery of guest photos and videos uploaded by QR code",
+            "codeAlt": "QR code for guest photos",
+            "offers": {
+                "heading": "What you get",
+                "one": "<b>One QR code</b><br></br> for everything!",
+                "cards": "Ready-made cards<br></br> <b>to print</b>",
+                "designs": "<b>Designs that match</b><br></br> your event's style",
+                "noApp": "No app<br></br> <b>No sign-up</b>",
+                "quality": "<b>Original quality</b><br></br> photos & videos"
+            }
+        },
+        "wishbook": {
+            "eyebrow": "Their words, <b>yours to keep</b>",
+            "name": "<b>Digital guest book</b>",
+            "big": "A guest book<d></d> that<p></p> won't gather dust<d></d> on a shelf",
+            "copy": "Good wishes get lost in cards, group chats and guest books nobody opens again. Your guests <b>write or record</b> a message from their phone. You get them all together, <b>ready to print</b> or <b>on your own web page</b>, where you can press play and hear their voices.",
+            "checks": {
+                "kinds": "<b>Written</b> and <b>voice</b> messages",
+                "absent": "<b>Messages</b> from people who <b>couldn't make it</b>",
+                "online": "<b>Stays online</b> for 12 months"
+            },
+            "bookAlt": "Digital guest book open: table of contents and guests' messages",
+            "phoneAlt": "Digital guest book on a phone, with messages from guests",
+            "now": "just now",
+            "writing": "is writing a message…",
+            "page": "Our messages",
+            "wishes": [
+                {
+                    "initials": "DS",
+                    "name": "Diana Summers",
+                    "lines": ["May your life be full of travel, laughter,", "friends and countless good memories."]
+                },
+                {
+                    "initials": "NE",
+                    "name": "Nadia Evans",
+                    "lines": ["Wishing you health, love and people around", "you who share in your joy, always."]
+                }
+            ]
+        },
+        "journey": {
+            "eyebrow": "4 products for your event",
+            "heading": "Pick one, <g>or put them together.</g>",
+            "intro": "Each product is sold on its own. Choose what you need and build your own mix.",
+            "from": "from {price}",
+            "products": {
+                "invitation": {
+                    "name": "Digital invitation",
+                    "text": "One link with the schedule, maps and RSVP."
+                },
+                "socialFeed": {
+                    "name": "Social Feed",
+                    "text": "Guests share posts, stories and reactions as it happens."
+                },
+                "qr": {
+                    "name": "QR Photo Upload",
+                    "text": "All your guests' photos and videos, in one place."
+                },
+                "wishbook": {
+                    "name": "Digital guest book",
+                    "text": "Written and voice messages, yours to keep."
+                }
+            }
+        },
+        "combo": {
+            "eyebrow": "<b>All together,</b> in one experience",
+            "name": "<b>Better together</b>",
+            "big": "Get them all,<br></br> pay less.",
+            "copy": "Get <b>all four together</b>: digital invitation, Social Feed, QR Photo Upload and digital guest book. Your whole event in one place, from the invitation to the last message.",
+            "best": "Best value",
+            "parts": "Invitation + Social Feed<br></br> + QR Photo Upload + Guest book",
+            "save": "You save {amount}",
+            "take": "Get all four",
+            "packages": "See all packages",
+            "feedAlt": "Private social feed of the same wedding on a second phone",
+            "invitationAlt": "Digital wedding invitation on a phone"
+        },
+        "reviews": {
+            "eyebrow": "Reviews",
+            "heading": "What people say <g>once they've lived it.</g>",
+            "quote": "\"{text}\""
+        },
+        "partners": {
+            "eyebrow": "Work with us",
+            "heading": "Are you a photographer,<br></br> wedding planner or DJ?",
+            "intro": "StoryWall has tools for every event professional, inside your client's event.",
+            "how": "How it works",
+            "steps": {
+                "join": {
+                    "title": "You join for free",
+                    "text": "with a link<br></br> from the host"
+                },
+                "guests": {
+                    "title": "Guests see",
+                    "text": "your name<br></br> and your work"
+                },
+                "code": {
+                    "title": "A discount code",
+                    "text": "for you<br></br> and your clients"
+                }
+            },
+            "professions": {
+                "PLANNER": "Wedding planners",
+                "VENUE": "Wedding venues",
+                "PHOTOGRAPHER": "Wedding photographers",
+                "VIDEOGRAPHER": "Wedding videographers",
+                "DECORATION": "Wedding florists",
+                "CATERING": "Wedding caterers",
+                "MUSIC": "Wedding DJs"
+            },
+            "become": "Become a partner"
+        },
+        "faq": {
+            "heading": "Good to know <g>before you start.</g>",
+            "intro": "Answers to the questions we hear most about StoryWall.",
+            "demo": "See the demo",
+            "items": [
+                {
+                    "q": "What is StoryWall?",
+                    "a": "One private place for your wedding, baptism or party: a digital invitation, a private Social Feed, guest photos by QR code and a digital guest book. Take all four or just the one you need."
+                },
+                {
+                    "q": "Do I need all four products?",
+                    "a": "No. Each one is sold on its own. You pay less when you take them together."
+                },
+                {
+                    "q": "Can I try the invitation for free?",
+                    "a": "Yes. You can design and preview your digital invitation for free, and pay only when you're ready to publish it. For the Social Feed, QR Photo Upload and guest book, there's a demo."
+                },
+                {
+                    "q": "Do guests need an app or an account?",
+                    "a": "No app. Everything opens on their phone. With the QR code there's no sign-up either. For the Social Feed they sign up once, so only your people get in."
+                },
+                {
+                    "q": "Can I change something after I've sent it?",
+                    "a": "Yes. Change the design or the details in one click and everyone sees the update right away, on the same link."
+                },
+                {
+                    "q": "Who can see the photos and posts?",
+                    "a": "Only your guests. The Social Feed is private. Anyone can choose to share their own photos on Facebook, Instagram or TikTok. Photos uploaded with the QR code go to your own gallery."
+                },
+                {
+                    "q": "How do I get my photos and messages?",
+                    "a": "Download all photos and videos in one click, in original quality. Your messages come ready to print or on your own web page."
+                },
+                {
+                    "q": "How long does everything stay online?",
+                    "a": "12 months from the day you pay."
+                },
+                {
+                    "q": "Does StoryWall replace our photographer?",
+                    "a": "No. Your photographer captures the official moments. StoryWall adds the behind-the-scenes, the spontaneous videos and everything your guests saw. Your photographer can post the official photos in the Social Feed too, so they're all together."
+                }
+            ]
+        }
+    },
+    "SiteInvitation": {
+        "meta": {
+            "title": "Digital Invitations with RSVP Tracking | StoryWall",
+            "description": "Create a digital invitation with RSVP, schedule and maps, and send it with one link. Free to design. Pay only when you publish."
+        },
+        "h1": "Digital<br></br> invitations<br></br> <g>for every event</g>",
+        "hero": {
+            "for": "For",
+            "words": ["Weddings", "Baptisms", "Gender Reveals", "Birthdays", "Reunions"],
+            "lead": "Choose a design, add your details and send one link. Guests get the schedule and maps on their phone, and you know who's coming.",
+            "try": "Try it free",
+            "example": "See a live example",
+            "free": "Free until you publish",
+            "weddingAlt": "Digital wedding invitation on a phone",
+            "baptismAlt": "Digital baptism invitation on a phone"
+        },
+        "marquee": {
+            "label": "Occasions and features",
+            "weddings": "Weddings",
+            "baptisms": "Baptisms",
+            "genderReveals": "Gender Reveals",
+            "weddingBaptism": "Wedding & baptism",
+            "civilWeddings": "Civil weddings",
+            "civilPartnerships": "Civil partnerships",
+            "birthdays": "Birthdays",
+            "noApp": "No app",
+            "rsvp": "RSVP inside the invitation",
+            "freeUntilPublish": "Free until you publish",
+            "scheduleMaps": "Schedule & maps",
+            "liveUpdates": "Live updates",
+            "months": "12 months online",
+            "oneLink": "Send with one link"
+        },
+        "steps": {
+            "eyebrow": "How it works",
+            "heading": "Three steps.<br></br> One story.",
+            "items": {
+                "choose": {
+                    "title": "Choose",
+                    "text": "A ready-made design<br></br> for your occasion."
+                },
+                "create": {
+                    "title": "Create",
+                    "text": "Date, venues and schedule.<br></br> See every change as you type."
+                },
+                "share": {
+                    "title": "Share",
+                    "text": "One link by WhatsApp, text<br></br> or email. Guests RSVP<br></br> right there."
+                }
+            }
+        },
+        "features": {
+            "heading": "One link is all you need!",
+            "intro": "Everything your invitation can do<br></br> for your event",
+            "editor": {
+                "title": "Change anything in seconds.",
+                "text": "Type your details and watch the invitation update. No designer, no waiting.",
+                "alt": "Editing a digital invitation's font, size and color with a live phone preview",
+                "style": "Style",
+                "styleName": "Style {number}",
+                "calligraphic": "Calligraphy",
+                "couple": "Chloe & James",
+                "date": "Saturday, August 7, 2027",
+                "done": "Done"
+            },
+            "rsvp": {
+                "title": "RSVP",
+                "text": "Guests reply in one click and you see who's coming.",
+                "yesTwo": "Yes, 2 guests",
+                "no": "No",
+                "yesThree": "Yes, 3 guests",
+                "more": "See how it works",
+                "alt": "Digital invitation RSVP: guest list and totals on a phone",
+                "coming": "Attending · {replies} responses / {guests} people"
+            },
+            "small": {
+                "schedule": {
+                    "title": "Schedule",
+                    "text": "Every part of the day, with times."
+                },
+                "countdown": {
+                    "title": "Countdown",
+                    "text": "With one tap to save the date to their calendar."
+                },
+                "photos": {
+                    "title": "Photos",
+                    "text": "Your favorites, inside the invitation."
+                },
+                "gifts": {
+                    "title": "Gift registry or bank details",
+                    "text": "There for anyone who asks, without making a fuss."
+                },
+                "dressCode": {
+                    "title": "Dress code",
+                    "text": "Colors and what to wear."
+                },
+                "stay": {
+                    "title": "Where to stay",
+                    "text": "Hotel suggestions for guests who are traveling."
+                },
+                "venues": {
+                    "title": "Venues & maps",
+                    "text": "Ceremony, reception and directions in one tap."
+                },
+                "live": {
+                    "title": "Live updates",
+                    "text": "No need to resend."
+                },
+                "stats": {
+                    "title": "Stats",
+                    "text": "How many times it was opened and who replied."
+                },
+                "story": {
+                    "title": "Our story",
+                    "text": "A few words and photos about the two of you."
+                },
+                "questions": {
+                    "title": "Guest questions",
+                    "text": "Answer them before they ask."
+                },
+                "contact": {
+                    "title": "Contact",
+                    "text": "Phone, email, social."
+                }
+            },
+            "style": {
+                "title": "Changed your mind? Change the style.",
+                "text": "Ready-made designs for every event. Switch theme and fonts <b>whenever you like.</b>"
+            },
+            "link": {
+                "title": "One link<br></br> that goes anywhere",
+                "text": "Send it wherever you already chat with your guests. Change something and they see it right away, on the same link.",
+                "copy": "Copy"
+            },
+            "paper": {
+                "title": "Giving out paper invitations too?",
+                "text": "Download a free QR code that opens the digital one. One scan and guests have the latest details.",
+                "qr": "QR code for paper",
+                "free": "Free",
+                "invited": "You're invited",
+                "names": "Maria<br></br> & Nick",
+                "when": "Saturday, June 12<br></br> St. Nicholas Church"
+            },
+            "more": "See what else you can add"
+        },
+        "rsvp": {
+            "eyebrow": "RSVP",
+            "heading": "Stop wondering who's coming. <g>Know.</g>",
+            "intro": "Guests RSVP inside the invitation and every reply lands in one list. No phone calls, no chasing.",
+            "try": "Try it free",
+            "demo": "See the demo",
+            "phones": {
+                "formAlt": "Digital invitation RSVP form on a phone",
+                "repliesAlt": "RSVP list with guests' replies on a phone",
+                "numbersAlt": "RSVP totals on a phone",
+                "yes": "Yes",
+                "adults": "0 adults"
+            },
+            "without": {
+                "label": "Without StoryWall",
+                "heading": "Replies everywhere.",
+                "text": "Viber, WhatsApp, Messenger, email, SMS.<br></br> And you, counting by hand.",
+                "cardsLabel": "Guest replies scattered over Viber, WhatsApp, Messenger, email and texts",
+                "cards": {
+                    "katerina": {
+                        "name": "Kate",
+                        "when": "2 hours ago",
+                        "reply": "Yes, 2 guests"
+                    },
+                    "petros": {
+                        "name": "Peter",
+                        "when": "4 hours ago",
+                        "reply": "No"
+                    },
+                    "maria": {
+                        "name": "Maria",
+                        "when": "1 day ago",
+                        "reply": "Yes"
+                    },
+                    "theodora": {
+                        "name": "Theodora",
+                        "when": "1 day ago",
+                        "reply": "Yes, 3 guests"
+                    },
+                    "giorgos": {
+                        "name": "George",
+                        "when": "2 days ago",
+                        "reply": "Yes, 1 guest"
+                    }
+                }
+            },
+            "with": {
+                "label": "With StoryWall",
+                "heading": "All in <g>one list.</g>",
+                "text": "Clear, organized and always up to date.",
+                "items": {
+                    "list": {
+                        "title": "Every reply in one place",
+                        "text": "Not scattered over WhatsApp, Messenger and texts."
+                    },
+                    "coming": {
+                        "title": "Who's coming",
+                        "text": "See confirmations at a glance."
+                    },
+                    "family": {
+                        "title": "Plus-ones & children",
+                        "text": "How many adults and how many kids."
+                    },
+                    "live": {
+                        "title": "Live updates",
+                        "text": "See each reply as it arrives."
+                    },
+                    "reports": {
+                        "title": "Printable reports",
+                        "text": "For you and your caterer."
+                    }
+                }
+            }
+        },
+        "price": {
+            "eyebrow": "Price",
+            "heading": "Start free.<br></br> <g>Pay when you publish.</g>",
+            "intro": "Get them excited from the very first moment.",
+            "name": "Digital invitation",
+            "from": "from",
+            "try": "Try it free",
+            "items": [
+                "All designs and fonts",
+                "RSVP inside the invitation",
+                "Schedule, venues & maps",
+                "Live updates, no need to resend",
+                "One link for everyone",
+                "12 months online from the day you pay",
+                "QR code for paper invitations"
+            ],
+            "more": "<b>And much more:</b> countdown, gift registry, dress code and others"
+        },
+        "extras": {
+            "eyebrow": "Premium · Extra options",
+            "heading": "Same link, <g>your whole event</g>",
+            "intro": "Add your guests' posts, photos and messages to your invitation. Everything stays together, <b>online for 12 months.</b>",
+            "withInvitation": "When added to your invitation",
+            "more": "See more",
+            "cards": {
+                "socialFeed": {
+                    "when": "Before, during and after",
+                    "name": "Social Feed",
+                    "text": "Your event's private social feed, with posts, stories and reactions.",
+                    "alt": "Private event social feed on a phone",
+                    "secondAlt": "A post with comments in a private event social feed"
+                },
+                "qr": {
+                    "when": "On the day",
+                    "name": "QR Photo Upload",
+                    "text": "One QR code on the tables and all your guests' photos together.",
+                    "alt": "Guest photos from a QR code on a phone",
+                    "secondAlt": "QR code page where guests upload photos"
+                },
+                "wishbook": {
+                    "when": "After the event",
+                    "name": "Digital guest book",
+                    "text": "Written and voice messages, as a PDF to print and online for 12 months.",
+                    "alt": "Digital guest book with messages from guests on a phone"
+                }
+            },
+            "book": {
+                "contents": "Contents",
+                "chapters": [
+                    "Groom",
+                    "Bride",
+                    "Maid of honor",
+                    "The groom's family",
+                    "The bride's family",
+                    "Relatives",
+                    "Best friends",
+                    "Your messages"
+                ],
+                "wishes": "Your messages",
+                "items": [
+                    {
+                        "name": "Anna Peters",
+                        "text": "May you have a life full of love, beautiful moments and a home always filled with smiles."
+                    },
+                    {
+                        "name": "Diana Summers",
+                        "text": "May your life be full of travel, laughter, friends and countless good memories."
+                    },
+                    {
+                        "name": "Nadia Evans",
+                        "text": "Wishing you health, love and people around you who share in your joy, always."
+                    }
+                ]
+            },
+            "add": "Add them <b>when you order your invitation</b> or later, in one click.",
+            "bundle": {
+                "badge": "Best value",
+                "heading": "All together, in one package",
+                "text": "Invitation + Social Feed + QR Photo Upload + Digital guest book",
+                "saving": "You save {amount}",
+                "get": "Get the package"
+            }
+        },
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "priceFrom": "From {amount}",
+            "items": [
+                {
+                    "q": "What is a digital invitation?",
+                    "a": "A small website for your event that you send as a link instead of an envelope. It has everything in one place: schedule, venues with maps, RSVP and gift details. It doubles as your event or wedding website: guests open it whenever they like, and if something changes, they see it right away."
+                },
+                {
+                    "q": "How much does it cost? Can I try it first?",
+                    "a": "{price}. You design and preview the whole invitation for free, and pay only when you want to publish it."
+                },
+                {
+                    "q": "How do I pay?",
+                    "a": "By card, when you place your order."
+                },
+                {
+                    "q": "Do I need computer or design skills?",
+                    "a": "No. Pick a ready-made design and fill in your details, like a form. The rest is done for you."
+                },
+                {
+                    "q": "Do guests need an app?",
+                    "a": "No. The link opens on any phone or computer, with no app."
+                },
+                {
+                    "q": "How do I send it to my guests?",
+                    "a": "With one link, wherever you already talk to them: WhatsApp, text, Messenger, Viber or email."
+                },
+                {
+                    "q": "Can I change something after I've sent it?",
+                    "a": "Yes. Everyone sees the change right away, with no need to resend. You can even switch the theme and fonts whenever you like."
+                },
+                {
+                    "q": "How do I track RSVPs?",
+                    "a": "Guests reply inside the invitation, with plus-ones and children. You see every reply in one list, with totals."
+                },
+                {
+                    "q": "Can guests add it to their calendar?",
+                    "a": "Yes. One button adds the event to their phone's calendar, so nobody forgets."
+                },
+                {
+                    "q": "Can I use it with printed invitations?",
+                    "a": "Yes. Download a free QR code that opens the digital version. Give paper to anyone you like and send the link to everyone."
+                },
+                {
+                    "q": "Which events is it for?",
+                    "a": "Weddings, baptisms and christenings, gender reveals, birthdays, private parties, reunions and graduations. There are ready-made designs for every occasion."
+                },
+                {
+                    "q": "Can I add guest photos and messages?",
+                    "a": "Yes. Add the Social Feed, QR Photo Upload and digital guest book to the same link, when you order or later."
+                },
+                {
+                    "q": "How long does it stay online?",
+                    "a": "12 months from the day you pay. You can extend it if you like."
+                }
+            ]
+        },
+        "closing": {
+            "heading": "Your event <g>starts here.</g>",
+            "text": "It's ready in minutes. And if something changes, you update it in one click.",
+            "try": "Try it free",
+            "designs": "See the designs"
+        }
+    },
+    "SiteSocialFeed": {
+        "meta": {
+            "title": "Private Social Feed for Weddings & Events | StoryWall",
+            "description": "A private social feed for your guests: photos, videos, stories and comments in one place. Only the people you invite can see it."
+        },
+        "h1": "<brand>StoryWall</brand> <g>Social Feed</g> <line>A private feed for your event</line>",
+        "hero": {
+            "lead": "Your guests share photos, videos and stories, comment and react, and every moment stays in one place.",
+            "demo": "See the demo",
+            "designs": "See the designs",
+            "feedAlt": "Private wedding social feed on a phone: cover photo, stories and posts",
+            "postAlt": "Post with a photo, reactions and guest comments in the Social Feed",
+            "strip": {
+                "label": "Occasions and features",
+                "occasions": ["Weddings", "Wedding & baptism", "Baptisms", "Gender Reveals", "Civil weddings", "Civil partnerships", "Birthdays"],
+                "features": [
+                    "No app",
+                    "Posts & stories",
+                    "For your guests only",
+                    "Comments & reactions",
+                    "QR Photo Upload",
+                    "Digital guest book",
+                    "12 months online"
+                ]
+            },
+            "song": {
+                "day": "DAY",
+                "month": "MONTH",
+                "time": "TIME",
+                "hour": "7:30 PM",
+                "text": "\"Perfect 🎶 by Ed Sheeran\" was just added",
+                "ago": "52 d ago",
+                "open": "See the songs"
+            },
+            "coupleAlt": "Wedding photo in the Social Feed: the couple in sunglasses",
+            "guestAlt": "Theodora",
+            "brideAlt": "Bride",
+            "commentAlt": "Chloe",
+            "likesAlts": {
+                "eleni": "Helen",
+                "giorgos": "George"
+            },
+            "danceAlt": "The couple dancing and laughing"
+        },
+        "steps": {
+            "eyebrow": "How it works",
+            "title": "Three steps.<br></br>One story.",
+            "items": [
+                {
+                    "title": "Create",
+                    "text": "Set up your event's feed in minutes."
+                },
+                {
+                    "title": "Share",
+                    "text": "Send the link or show your guests the QR code. No app to download."
+                },
+                {
+                    "title": "Watch it unfold",
+                    "text": "Posts, stories, comments and reactions before, during and after your event."
+                }
+            ]
+        },
+        "feed": {
+            "title": "Your whole event, <g>in one feed.</g>",
+            "intro": "Guests do what they already do on social media: post, react and comment.",
+            "posts": {
+                "title": "Posts",
+                "text": "Every guest can share photos, videos and a few words.",
+                "author": "Maria Carter",
+                "role": "Family",
+                "ago": "3 hours ago",
+                "message": "We waited so long for this night. Worth every minute.",
+                "photoAlt": "Guest post in the Social Feed: the couple's first dance"
+            },
+            "stories": {
+                "title": "Stories",
+                "text": "Behind the scenes, from getting ready to the last song.",
+                "items": [
+                    {
+                        "name": "Maria",
+                        "caption": "Bachelorette",
+                        "alts": ["Story from the bachelorette party before the wedding", "Friends clinking beers"]
+                    },
+                    {
+                        "name": "Dana",
+                        "caption": "Getting ready",
+                        "alts": ["Story of the bride getting ready", "The bride putting on her earrings", "The bride having coffee in bed"]
+                    },
+                    {
+                        "name": "Helen",
+                        "caption": "The party",
+                        "alts": ["Story from the wedding party", "The couple dancing with their guests", "The couple cuddling at the table"]
+                    }
+                ]
+            },
+            "reactions": {
+                "title": "Reactions",
+                "text": "A heart or a flame for any moment, in one tap.",
+                "photoAlt": "Photo of the couple with reactions from guests"
+            },
+            "comments": {
+                "title": "Comments",
+                "text": "Good wishes, inside jokes and everything in between.",
+                "items": [
+                    {
+                        "name": "Kate",
+                        "role": "Bride's friend",
+                        "text": "May your life be full of moments like this one."
+                    },
+                    {
+                        "name": "David",
+                        "role": "Family",
+                        "text": "Look after her the way you're looking at her now. That's all I ask."
+                    },
+                    {
+                        "name": "Chloe",
+                        "role": "Bride",
+                        "text": "Dad, I love you."
+                    }
+                ]
+            },
+            "private": {
+                "title": "Private social feed",
+                "text": "Only your guests can see it."
+            },
+            "repost": {
+                "title": "Share your own on social media",
+                "text": "Guests can repost any of their own posts to Facebook, Instagram and TikTok.",
+                "posts": [
+                    {
+                        "name": "Anna",
+                        "role": "Bride's friend",
+                        "ago": "3 hours ago",
+                        "text": "Outside the church.",
+                        "alt": "Guests outside the church"
+                    },
+                    {
+                        "name": "Peter",
+                        "role": "Groom's friend",
+                        "ago": "2 hours ago",
+                        "text": "The groom's crew.",
+                        "alt": "The groom with his friends"
+                    },
+                    {
+                        "name": "Sophia",
+                        "role": "Bride's friend",
+                        "ago": "just now",
+                        "text": "This party isn't ending!",
+                        "alt": "Guests dancing at the party"
+                    }
+                ]
+            }
+        },
+        "qr": {
+            "name": "QR Photo Upload",
+            "title": "Your wedding photos <g>shouldn't get lost on 100 phones.</g>",
+            "without": {
+                "label": "Without StoryWall",
+                "items": [
+                    "\"Can you send me that photo?\"",
+                    "Photos spread over 100 phones",
+                    "Messages buried in WhatsApp and Messenger",
+                    "Public posts anyone can see"
+                ],
+                "pictureLabel": "Wedding photos getting lost while guests ask for them on Viber, Messenger, Instagram, WhatsApp and Facebook",
+                "captions": ["Chloe and James", "Our Chloe!", "Our two"],
+                "messages": [
+                    {
+                        "name": "Aunt Helen",
+                        "app": "Viber",
+                        "text": "Send it to me too! 🙏"
+                    },
+                    {
+                        "name": "Nick",
+                        "app": "Messenger",
+                        "text": "Who has the video?"
+                    },
+                    {
+                        "name": "Maria",
+                        "app": "Instagram",
+                        "text": "Can you send me the one with Grandma?"
+                    },
+                    {
+                        "name": "Best man",
+                        "app": "WhatsApp",
+                        "text": "Which group did you post them in?"
+                    },
+                    {
+                        "name": "Peter",
+                        "app": "Facebook",
+                        "text": "Can you tag me?"
+                    },
+                    {
+                        "name": "Cousin Anna",
+                        "app": "Viber",
+                        "text": "The photos won't open 😩"
+                    }
+                ]
+            },
+            "with": {
+                "label": "With StoryWall",
+                "intro": "From getting ready and the big day itself, all the way to the honeymoon.",
+                "scanAlt": "Guest scanning a StoryWall QR code on a wedding table",
+                "album": "All in one place",
+                "steps": [
+                    {
+                        "title": "They scan",
+                        "text": "The QR code on the table, with their phone camera."
+                    },
+                    {
+                        "title": "They upload",
+                        "text": "Photos and videos. <b>No app needed.</b>"
+                    },
+                    {
+                        "title": "All together",
+                        "text": "Only you can see them, <b>in original quality.</b>"
+                    }
+                ],
+                "stripLabel": "Photos uploaded by guests",
+                "photos": [
+                    {
+                        "alt": "Trying on the wedding dress, photo by Joanna, bride's friend",
+                        "name": "Joanna",
+                        "role": "bride's friend",
+                        "comment": "Gorgeous!"
+                    },
+                    {
+                        "alt": "Night out before the wedding, photo by Maria, bride's friend",
+                        "name": "Maria",
+                        "role": "bride's friend",
+                        "comment": "What a night!"
+                    },
+                    {
+                        "alt": "The groom's friends, photo by Peter, groom's friend",
+                        "name": "Peter",
+                        "role": "groom's friend",
+                        "comment": "The boys! 😂"
+                    },
+                    {
+                        "alt": "The bride getting ready, photo by Helen, mother of the bride",
+                        "name": "Helen",
+                        "role": "mother of the bride",
+                        "comment": "Perfect!"
+                    },
+                    {
+                        "alt": "Guests outside the church, photo by Anna, bride's friend",
+                        "name": "Anna",
+                        "role": "bride's friend",
+                        "comment": "So beautiful!"
+                    },
+                    {
+                        "alt": "The newlyweds arrive, photo by George, best man",
+                        "name": "George",
+                        "role": "best man",
+                        "comment": "Congratulations!"
+                    },
+                    {
+                        "alt": "A tender moment at the table, photo by Joanna, maid of honor",
+                        "name": "Joanna",
+                        "role": "maid of honor",
+                        "comment": "I cried 🥹"
+                    },
+                    {
+                        "alt": "The first dance, photo by Nick, groom's friend",
+                        "name": "Nick",
+                        "role": "groom's friend",
+                        "comment": "Magic!"
+                    },
+                    {
+                        "alt": "Dancing at the reception, photo by Kate, cousin",
+                        "name": "Kate",
+                        "role": "cousin",
+                        "comment": "Dancing till sunrise!"
+                    },
+                    {
+                        "alt": "The party, photo by Sophia, bride's friend",
+                        "name": "Sophia",
+                        "role": "bride's friend",
+                        "comment": "What a party! 🔥"
+                    },
+                    {
+                        "alt": "The morning after the wedding, photo by Chloe, bride",
+                        "name": "Chloe",
+                        "role": "bride",
+                        "comment": "Love this!"
+                    },
+                    {
+                        "alt": "Arriving in Paris, photo by James, groom",
+                        "name": "James",
+                        "role": "groom",
+                        "comment": "Stunning!"
+                    },
+                    {
+                        "alt": "Honeymoon in Paris, photo by Chloe, bride",
+                        "name": "Chloe",
+                        "role": "bride",
+                        "comment": "Have the best time!"
+                    }
+                ],
+                "example": {
+                    "title": "Example: one wedding on StoryWall",
+                    "live": "live",
+                    "counts": [
+                        {
+                            "number": "248",
+                            "of": "photos"
+                        },
+                        {
+                            "number": "36",
+                            "of": "videos"
+                        },
+                        {
+                            "number": "64",
+                            "of": "messages"
+                        },
+                        {
+                            "number": "86",
+                            "of": "guests"
+                        }
+                    ]
+                },
+                "checks": [
+                    {
+                        "title": "Every photo",
+                        "text": "in one place"
+                    },
+                    {
+                        "title": "One QR code",
+                        "text": "to upload, no app"
+                    },
+                    {
+                        "title": "Guest book",
+                        "text": "you can download as a PDF"
+                    },
+                    {
+                        "title": "Private",
+                        "text": "only you can see them"
+                    }
+                ]
+            },
+            "included": "QR photo sharing is included in every Social Feed package.",
+            "more": "How QR photo sharing works"
+        },
+        "rsvp": {
+            "name": "RSVP",
+            "title": "Stop wondering who's coming. <g>Know.</g>",
+            "intro": "Guests RSVP in one click and you see who's coming. No phone calls, no chasing.",
+            "without": "Without StoryWall",
+            "withoutText": "Replies from everywhere.",
+            "with": "With StoryWall",
+            "withText": "All in <g>one list.</g>",
+            "yes": "Yes",
+            "no": "No",
+            "benefits": [
+                {
+                    "title": "Who's coming",
+                    "text": "See confirmations at a glance."
+                },
+                {
+                    "title": "Plus-ones & children",
+                    "text": "How many adults and how many kids."
+                },
+                {
+                    "title": "Printable reports",
+                    "text": "For you and your caterer."
+                }
+            ],
+            "included": "RSVP is included in every Social Feed package.",
+            "more": "See how RSVP works",
+            "formAlt": "Wedding RSVP form on a phone",
+            "repliesAlt": "RSVP list with guest replies on a phone",
+            "totalsAlt": "RSVP totals on a phone: replies, people, adults, children",
+            "answers": {
+                "katerina": {
+                    "name": "Kate",
+                    "ago": "2 hours ago",
+                    "answer": "Yes, 2 guests"
+                },
+                "petros": {
+                    "name": "Peter",
+                    "ago": "4 hours ago",
+                    "answer": "No"
+                },
+                "maria": {
+                    "name": "Maria",
+                    "ago": "1 day ago",
+                    "answer": "Yes"
+                },
+                "theodora": {
+                    "name": "Theodora",
+                    "ago": "1 day ago",
+                    "answer": "Yes, 3 guests"
+                },
+                "giorgos": {
+                    "name": "George",
+                    "ago": "2 days ago",
+                    "answer": "Yes, 1 guest"
+                }
+            }
+        },
+        "events": {
+            "title": "One feed, <g>for every occasion.</g>",
+            "intro": "The occasion changes, and so do the people and the mood. The moments always stay together.",
+            "choose": "Choose an occasion",
+            "other": "And for birthdays, joint wedding and baptism days, civil partnerships and baby showers.",
+            "feed": {
+                "invitation": "Invitation",
+                "feed": "Social Feed",
+                "story": "Your story",
+                "schedule": "Schedule",
+                "units": ["d", "h", "m", "s"],
+                "menuAlt": "App menu"
+            },
+            "items": {
+                "baptism": {
+                    "tab": "Baptisms",
+                    "title": "Baptisms",
+                    "text": "A day your child won't remember, but will get to see one day. Through everyone's eyes.",
+                    "points": [
+                        "Stories from the church to the table",
+                        "A message for your child on every photo",
+                        "QR code on the tables, so everyone can upload"
+                    ],
+                    "link": "StoryWall for baptisms",
+                    "feed": {
+                        "coverAlt": "Family with their baby at the baptism",
+                        "name": "Alice's baptism",
+                        "date": "JUN 12, 2027",
+                        "place": "Fira, Santorini",
+                        "month": "JUN",
+                        "stories": ["Maria", "George", "Theodora"],
+                        "author": "Helen Parker",
+                        "role": "Godmother",
+                        "ago": "20 min ago",
+                        "message": "Her very first cross. A gift from her godmother. 🤍",
+                        "comments": [
+                            {
+                                "name": "Theodora",
+                                "text": "God bless her! 🤍"
+                            },
+                            {
+                                "name": "George",
+                                "text": "That laugh!"
+                            }
+                        ],
+                        "photoAlt": "Baby feet with lace"
+                    }
+                },
+                "party": {
+                    "tab": "Parties",
+                    "title": "Parties",
+                    "text": "Everyone shares their side of the night. Relive it together the next morning.",
+                    "points": [
+                        "Stories from the first drink to sunrise",
+                        "Reactions and jokes on every post",
+                        "QR code at the bar: they scan and upload"
+                    ],
+                    "link": "StoryWall for parties",
+                    "feed": {
+                        "coverAlt": "Friends taking a selfie at a party",
+                        "name": "Dana's 30th",
+                        "date": "MAR 20, 2027",
+                        "place": "Gazi, Athens",
+                        "month": "MAR",
+                        "stories": ["Andrew", "Kate", "Chloe"],
+                        "author": "Peter Lambert",
+                        "role": "Friend",
+                        "ago": "5 min ago",
+                        "message": "The cake didn't even make it to \"Happy Birthday\". 🔥",
+                        "comments": [
+                            {
+                                "name": "Dana",
+                                "text": "Love you all! 🥂"
+                            },
+                            {
+                                "name": "Andrew",
+                                "text": "One more round 😂"
+                            }
+                        ],
+                        "photoAlt": "Friends with a birthday cake"
+                    }
+                },
+                "genderReveal": {
+                    "tab": "Gender Reveals",
+                    "title": "Gender Reveals",
+                    "text": "Boy or girl? The moment the box opens, from every phone. Even for family far away.",
+                    "points": ["The big moment, from every angle", "Guesses before, good wishes after", "Only your people can see it"],
+                    "link": "StoryWall for gender reveals",
+                    "feed": {
+                        "coverAlt": "A couple opening the box of blue balloons at their gender reveal",
+                        "name": "Boy or girl?",
+                        "date": "MAY 15, 2027",
+                        "place": "Ermoupoli, Syros",
+                        "month": "MAY",
+                        "stories": ["Helen", "Andrew", "Kate"],
+                        "author": "Maria Dean",
+                        "role": "Sister",
+                        "ago": "just now",
+                        "message": "I couldn't take the suspense. I'm going to be an aunt! 💙",
+                        "comments": [
+                            {
+                                "name": "Kate",
+                                "text": "I knew it! 💙"
+                            },
+                            {
+                                "name": "George",
+                                "text": "Congratulations, you two!"
+                            }
+                        ],
+                        "photoAlt": "Balloon that says \"Boy or Girl?\""
+                    }
+                },
+                "wedding": {
+                    "tab": "Weddings",
+                    "title": "Weddings",
+                    "text": "From the bachelorette or hen party to the honeymoon, with all your people in one feed.",
+                    "points": [
+                        "Stories from getting ready to the party",
+                        "Good wishes and comments on every moment",
+                        "QR code on the tables, for every guest"
+                    ],
+                    "link": "StoryWall for weddings",
+                    "feed": {
+                        "coverAlt": "The couple's first dance",
+                        "name": "Chloe & James",
+                        "date": "AUG 7, 2027",
+                        "place": "Ktima Elia, Athens",
+                        "month": "AUG",
+                        "stories": ["Andrew", "Chloe", "Dana"],
+                        "author": "Maria Carter",
+                        "role": "Maid of honor",
+                        "ago": "10 min ago",
+                        "message": "Their first dance. Somebody hold me. 🥹",
+                        "comments": [
+                            {
+                                "name": "Dana",
+                                "text": "I cried 🥹"
+                            },
+                            {
+                                "name": "Andrew",
+                                "text": "Congratulations!"
+                            }
+                        ],
+                        "photoAlt": "The couple dancing in front of their guests"
+                    }
+                }
+            }
+        },
+        "host": {
+            "title": "Your feed. <g>Your memories.</g>",
+            "panelLabel": "The host adds a co-host and removes a stranger from the guest list",
+            "panel": "Host dashboard",
+            "event": "Chloe & James",
+            "guests": "Guests",
+            "search": "Search",
+            "list": [
+                {
+                    "name": "Maria Carter",
+                    "role": "Family"
+                },
+                {
+                    "name": "Kate Anderson",
+                    "role": "Maid of honor"
+                },
+                {
+                    "name": "Unknown",
+                    "role": "Just joined"
+                },
+                {
+                    "name": "Andrew Vernon",
+                    "role": "Groom's friend"
+                },
+                {
+                    "name": "Dana Mitchell",
+                    "role": "Bride's friend"
+                },
+                {
+                    "name": "George Lambert",
+                    "role": "Family"
+                },
+                {
+                    "name": "Helen Parker",
+                    "role": "Bride's friend"
+                }
+            ],
+            "cohost": "Co-host",
+            "makeCohost": {
+                "name": "Kate",
+                "role": "Maid of honor",
+                "action": "Make co-host",
+                "done": "Co-host"
+            },
+            "remove": {
+                "name": "Unknown",
+                "role": "Nobody knows them",
+                "action": "Remove"
+            },
+            "control": {
+                "title": "You're in charge.",
+                "items": [
+                    {
+                        "title": "Add co-hosts",
+                        "text": "Your maid of honor, your sister."
+                    },
+                    {
+                        "title": "Remove anyone",
+                        "text": "One tap and they no longer see the feed."
+                    },
+                    {
+                        "title": "Only your people get in",
+                        "text": "Those who have the link and have signed up."
+                    }
+                ]
+            },
+            "downloads": {
+                "title": "Then keep it all.",
+                "text": "Download every photo and video together, in original quality.",
+                "pictureLabel": "Photos gathered in one folder and messages in one PDF",
+                "folder": "Our wedding",
+                "folderCount": "248 photos · 36 videos",
+                "book": "Guest book",
+                "bookNames": "Chloe & James",
+                "bookLine": "Messages from our people",
+                "wishes": [
+                    {
+                        "text": "May you always look the way you did tonight",
+                        "name": "Maria"
+                    },
+                    {
+                        "text": "My darlings, the best day of my life",
+                        "name": "Mom"
+                    }
+                ],
+                "items": [
+                    {
+                        "title": "Original quality",
+                        "text": "Exactly as they were taken."
+                    },
+                    {
+                        "title": "Guest book as a PDF",
+                        "text": "Ready to print."
+                    },
+                    {
+                        "title": "12 months online",
+                        "text": "Come back whenever you like."
+                    }
+                ]
+            }
+        },
+        "final": {
+            "title": "Your event <g>starts here.</g>",
+            "text": "Set up your feed in minutes. Your guests will write the rest.",
+            "demo": "See the demo",
+            "packages": "See packages"
+        },
+        "pictures": {
+            "love": "Heart eyes",
+            "fire": "Fire",
+            "heart": "Heart",
+            "glasses": "Champagne glasses",
+            "note": "Music note"
+        },
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "items": [
+                {
+                    "q": "Who can see what's posted?",
+                    "a": "Only people who have your link and have signed up. Guests can share their own photos on Facebook, Instagram or TikTok if they want to."
+                },
+                {
+                    "q": "Who sees photos uploaded with the QR code?",
+                    "a": "You, in your own album. At some events, such as reunions and graduations, guests can see them too."
+                },
+                {
+                    "q": "What if someone joins who shouldn't?",
+                    "a": "Remove them with one tap and they no longer see the feed."
+                },
+                {
+                    "q": "Do guests need an app?",
+                    "a": "No. They open the link or scan the QR code on their phone."
+                },
+                {
+                    "q": "How many guests can join?",
+                    "a": "It depends on your package. Each one has its own guest limit."
+                },
+                {
+                    "q": "Are RSVP and QR Photo Upload extra?",
+                    "a": "No, both are included in every Social Feed package."
+                },
+                {
+                    "q": "Does it work with the digital invitation?",
+                    "a": "Yes. Add it when you order your invitation or later, on the same link."
+                },
+                {
+                    "q": "How do I get the photos, and how long do they stay online?",
+                    "a": "Download photos and videos all together, in original quality. The feed stays online for 12 months from the day you pay."
+                }
+            ]
+        }
+    },
+    "SiteQr": {
+        "meta": {
+            "title": "QR Code Photo Sharing for Events | StoryWall",
+            "description": "Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app and no sign-up."
+        },
+        "h1": "<b>QR CODE</b> photo sharing",
+        "hero": {
+            "label": "QR Photo Upload",
+            "title": "Photos and videos<br></br>all in one place!",
+            "lead": "Put one QR code on the tables. Guests scan it and upload photos and videos from their phone, with no app. You download everything in one click.",
+            "demo": "See the demo",
+            "designs": "See the designs",
+            "pictures": {
+                "choices": "Event QR code page on a phone: upload photos, leave a message",
+                "album": "Gallery of guest photos and videos uploaded by QR code",
+                "qr": "QR code for guest photos",
+                "laughing": "Post of the couple laughing at the party",
+                "cheering": "Post of the couple with their friends",
+                "father": "The bride with her father"
+            },
+            "strip": {
+                "label": "Occasions and features",
+                "occasions": {
+                    "WEDDING": "Weddings",
+                    "WEDDING_BAPTISM": "Wedding & baptism",
+                    "BAPTISM": "Baptisms",
+                    "GENDER_REVEAL": "Gender Reveals",
+                    "CIVIL_WEDDING": "Civil weddings",
+                    "CIVIL_PARTNERSHIP": "Civil partnerships",
+                    "BIRTHDAY": "Birthdays"
+                },
+                "features": [
+                    "No app",
+                    "One QR code for everything",
+                    "No sign-up",
+                    "Original quality",
+                    "Photos & videos",
+                    "All in one click",
+                    "No app"
+                ]
+            }
+        },
+        "events": {
+            "label": "For every occasion",
+            "title": "One QR code, <g>for every occasion.</g>",
+            "intro": "Wedding, baptism or party. Put it on the tables and collect every moment.",
+            "names": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms",
+                "PRIVATE_PARTY": "Parties",
+                "GENDER_REVEAL": "Gender Reveals"
+            },
+            "pictures": {
+                "WEDDING": "Wedding photo by a guest: the first dance",
+                "BAPTISM": "Baptism photo by a guest: the family with the baby",
+                "PRIVATE_PARTY": "Party photo by a guest: friends taking a selfie",
+                "GENDER_REVEAL": "Gender reveal photo: a couple opening a box of blue balloons"
+            },
+            "more": "And for birthdays, joint wedding and baptism days, civil partnerships and baby showers."
+        },
+        "collection": {
+            "label": "Your guests' photos in your gallery",
+            "title": "The best photos <g>are on your guests' phones.</g>",
+            "intro": "Two easy ways to collect them.",
+            "onTheDay": {
+                "title": "On the day",
+                "text": "Put the <b>QR</b> code on the tables. They scan and upload.",
+                "qr": "One QR code",
+                "qrNote": "on the tables",
+                "qrAlt": "QR code for event photos",
+                "photos": "photos",
+                "guests": [
+                    {
+                        "name": "Anna",
+                        "role": "bride's friend",
+                        "count": "34",
+                        "alt": "Photo by Anna, bride's friend"
+                    },
+                    {
+                        "name": "George",
+                        "role": "best man",
+                        "count": "21",
+                        "alt": "Photo by George, best man"
+                    },
+                    {
+                        "name": "Nick",
+                        "role": "groom's friend",
+                        "count": "47",
+                        "alt": "Photo by Nick, groom's friend"
+                    },
+                    {
+                        "name": "Kate",
+                        "role": "cousin",
+                        "count": "18",
+                        "alt": "Photo by Kate, cousin"
+                    }
+                ],
+                "toasts": ["<b>Nick</b> uploaded 47 photos", "<b>Kate</b> uploaded 18 photos"]
+            },
+            "dayAfter": {
+                "title": "The day after",
+                "text": "Send them a <b>link</b> and they upload whatever is still on their phones.",
+                "link": "Your link",
+                "sent": "Sent",
+                "time": "Monday, 11:20 AM",
+                "reply": "We had the best time!",
+                "message": "Good morning! Please add your photos here.",
+                "upload": "Upload photos",
+                "page": "The page the link opens: upload photos, leave a message",
+                "toast": "<b>Kate</b> uploaded 3 photos"
+            },
+            "album": {
+                "label": "Your gallery",
+                "couple": "Chloe & James",
+                "quality": "Original quality",
+                "pictures": {
+                    "dress": "Doing up the wedding dress",
+                    "earring": "The bride putting on her earring",
+                    "church": "Guests outside the church",
+                    "arrival": "The couple arriving",
+                    "table": "The couple at their table",
+                    "dance": "The first dance",
+                    "party": "The couple dancing at the party",
+                    "crowd": "A full dance floor",
+                    "seaside": "Friends at a table by the sea",
+                    "evening": "Two friends with their drinks"
+                }
+            },
+            "facts": ["Seen <b>only by you</b>", "All in <b>original quality</b>", "Download everything <b>in one click</b>"]
+        },
+        "tryIt": {
+            "label": "Try it now",
+            "eyebrow": "Try it now",
+            "title": "Scan it. <g>See what your guests will see.</g>",
+            "scan": "Open your phone camera and scan. You'll get the same upload page your guests get.",
+            "tap": "Already on your phone? Tap the button to see the same upload page your guests get.",
+            "demo": "See the demo",
+            "page": "Event QR code page on a phone: upload photos, leave a message",
+            "qr": "QR code to try the upload page"
+        },
+        "cards": {
+            "label": "QR code cards for your tables",
+            "title": "QR code cards, <g>ready for your tables.</g>",
+            "intro": "Pick a design that matches your event and print one for every table.",
+            "designs": {
+                "roses": "QR code table card with a gold rose design",
+                "frame": "QR code table card with a gold frame design",
+                "olive": "QR code table card with an olive branch design",
+                "pampas": "QR code table card with a pampas grass design",
+                "flowers": "QR code table card with a blue flower design"
+            },
+            "picks": {
+                "roses": "Gold rose design",
+                "frame": "Gold frame design",
+                "olive": "Olive branch design",
+                "pampas": "Pampas grass design",
+                "flowers": "Blue flower design"
+            },
+            "previous": "Previous design",
+            "next": "Next design",
+            "a5": "14.8 × 21 cm",
+            "a6": "10.5 × 14.8 cm",
+            "facts": [
+                "Prints in <b>A5 or A6</b>",
+                "Comes as a <b>file and a link</b>",
+                "Designs <b>for every style</b>",
+                "Your QR code <b>never changes</b>"
+            ]
+        },
+        "day": {
+            "label": "Every moment of the day",
+            "pick": "Choose an occasion",
+            "eyebrow": "One day, one QR code",
+            "title": "Every moment of the day, <g>through your guests' eyes.</g>",
+            "tabs": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms"
+            },
+            "steps": {
+                "WEDDING": [
+                    {
+                        "time": "E.g. Sunday, 4:00 PM",
+                        "title": "Getting ready",
+                        "text": "The bridesmaids film the bride getting dressed and upload it as soon as they spot the QR code on their table.",
+                        "alt": "Bridesmaids helping the bride get ready"
+                    },
+                    {
+                        "time": "6:30 PM",
+                        "title": "Leaving home",
+                        "text": "A hug with Dad, on the phone of someone who was there.",
+                        "alt": "The bride hugging her father before the ceremony"
+                    },
+                    {
+                        "time": "7:30 PM",
+                        "title": "The ceremony",
+                        "text": "Guests catch the vows from every seat.",
+                        "alt": "The ceremony, photo by a guest"
+                    },
+                    {
+                        "time": "8:30 PM",
+                        "title": "The exit",
+                        "text": "Confetti, petals and dozens of phones in the air. Not one shot gets lost.",
+                        "alt": "The newlyweds leaving the church"
+                    },
+                    {
+                        "time": "Monday, 12:00 PM",
+                        "title": "The day after",
+                        "text": "The night is over, the photos aren't. Send the link and collect the rest.",
+                        "alt": "Selfie of the couple at the airport, the day after",
+                        "badge": "And after the wedding"
+                    }
+                ],
+                "BAPTISM": [
+                    {
+                        "time": "E.g. Saturday, 5:00 PM",
+                        "title": "Setting up",
+                        "text": "Grandma and the aunts set out the candle and the favors.",
+                        "alt": "Baptism candle and party favors"
+                    },
+                    {
+                        "time": "6:00 PM",
+                        "title": "The ceremony",
+                        "text": "The first smile after the font, on an aunt's phone.",
+                        "alt": "The baby in the godmother's arms, next to the priest"
+                    },
+                    {
+                        "time": "7:00 PM",
+                        "title": "All in white",
+                        "text": "Everyone wants a photo with the baby and the parents.",
+                        "alt": "The baby dressed in white with both parents"
+                    },
+                    {
+                        "time": "9:00 PM",
+                        "title": "The celebration",
+                        "text": "Dancing under the string lights, with a different shot from every table.",
+                        "alt": "The family dancing at the baptism party"
+                    },
+                    {
+                        "time": "Sunday, 12:00 PM",
+                        "title": "The day after",
+                        "text": "Send the link to the family and collect the rest.",
+                        "alt": "Grandma with the baby on the sofa, the day after",
+                        "badge": "And after the baptism"
+                    }
+                ]
+            }
+        },
+        "compare": {
+            "label": "A basic photo QR code or StoryWall",
+            "title": "One QR code for the photos. <g>One StoryWall for the whole event.</g>",
+            "intro": "Most QR code services do one thing. With StoryWall, the QR code is part of your event's own page.",
+            "feature": "Feature",
+            "basic": "Basic QR code",
+            "yes": "Yes",
+            "no": "No",
+            "rows": {
+                "uploads": "Photos and videos by QR code",
+                "noApp": "No app and no sign-up",
+                "quality": "Original quality downloads",
+                "online": "Time online",
+                "invitation": "Digital invitation",
+                "rsvp": "Guest RSVP",
+                "feed": "Posts, comments and stories",
+                "wishbook": "Guest book as a PDF"
+            },
+            "values": {
+                "onlineBasic": "Often just 1 month",
+                "online": "12 months",
+                "wishbookBasic": "Often costs extra",
+                "wishbook": "In packages with a guest book"
+            }
+        },
+        "closing": {
+            "label": "Get started",
+            "title": "Put out one QR code. <g>Collect it all.</g>",
+            "text": "You leave it on the table. Your guests do the rest.",
+            "demo": "See the demo",
+            "packages": "See packages"
+        },
+        "faq": {
+            "heading": "Everything you want to know <g>before you start.</g>",
+            "items": [
+                {
+                    "q": "Do guests need an app or an account?",
+                    "a": "No. They scan with their phone camera and upload straight from the browser."
+                },
+                {
+                    "q": "Who can see the photos?",
+                    "a": "You, in your own gallery. At some events, such as reunions and graduations, guests can see them too."
+                },
+                {
+                    "q": "Do photos lose quality, like on WhatsApp?",
+                    "a": "No. Files aren't compressed. You get them in original quality."
+                },
+                {
+                    "q": "How many photos and videos can guests upload?",
+                    "a": "Thousands. Storage depends on your package, and each guest can upload up to 10 files at a time."
+                },
+                {
+                    "q": "Do we need Wi-Fi at the venue?",
+                    "a": "Guests need the venue's Wi-Fi or mobile data. Anyone without a signal can upload later."
+                },
+                {
+                    "q": "Where should I put the QR code?",
+                    "a": "On the tables and, if you like, at the entrance. It helps if the DJ mentions it during the night."
+                },
+                {
+                    "q": "Can guests upload after the event?",
+                    "a": "Yes. Send them the link by WhatsApp or text and collect whatever wasn't uploaded on the day."
+                },
+                {
+                    "q": "How long do photos stay online, and how do I download them?",
+                    "a": "They stay online for 12 months from the day you pay. Press \"Download all\" in your gallery to get everything together."
+                }
+            ]
+        }
+    },
+    "SiteShared": {
+        "plans": {
+            "eyebrow": "Packages",
+            "heading": "Every event deserves <g>its own StoryWall.</g>",
+            "intro": "Pick one product or put them together. Everything stays online for 12 months.",
+            "from": "from",
+            "online": "Online for 12 months from the day you pay",
+            "choose": "Choose",
+            "chooseAll": "Choose all four",
+            "bestValue": "Best value",
+            "cards": {
+                "INVITATION": {
+                    "name": "INVITATION",
+                    "features": ["Ready-made designs for every occasion", "Schedule & maps", "RSVP tracking", "Send with one link"]
+                },
+                "FEED": {
+                    "name": "SOCIAL FEED",
+                    "features": ["Posts, comments & reactions", "Stories with photos and videos", "Song requests", "Private, for your guests only"]
+                },
+                "QR": {
+                    "name": "QR PHOTO UPLOAD",
+                    "features": [
+                        "One QR code for everything",
+                        "Ready-made cards to print",
+                        "No app, no sign-up",
+                        "Photos & videos in original quality"
+                    ]
+                },
+                "WISHBOOK": {
+                    "name": "GUEST BOOK",
+                    "features": ["Written and voice messages", "Ready to print", "PDF & web page"]
+                },
+                "ALL": {
+                    "name": "ALL FOUR TOGETHER",
+                    "features": ["Digital invitation", "Social Feed", "QR Photo Upload", "Digital guest book"]
+                }
+            },
+            "feedIncludes": "QR Photo Upload and guest book included",
+            "photoSpace": "About {photos} photos and {videos} videos"
+        },
+        "showcase": {
+            "home": {
+                "eyebrow": "Designs",
+                "heading": "Find an <g>invitation design you love.</g>",
+                "intro": "Ready-made designs for weddings, baptisms and parties.",
+                "change": "<b>Changed your mind? Switch designs in one click,</b> even after you've sent it. The link stays the same."
+            },
+            "invitation": {
+                "heading": "Ready in minutes!",
+                "intro": "An invitation for every event."
+            },
+            "all": "Browse all designs",
+            "occasionsLabel": "Designs by occasion",
+            "occasions": {
+                "WEDDING": "Weddings",
+                "BAPTISM": "Baptisms",
+                "GENDER_REVEAL": "Gender Reveals",
+                "BABY_SHOWER": "Baby Showers",
+                "BIRTHDAY": "Birthdays",
+                "SOCIAL_EVENT": "Private parties",
+                "PRIVATE_PARTY": "Parties",
+                "REUNION": "Reunions",
+                "GRADUATION": "Graduations"
+            },
+            "devicesLabel": "Preview on device",
+            "devices": {
+                "phone": "Phone",
+                "tablet": "Tablet",
+                "laptop": "Laptop"
+            },
+            "designLabel": "Design {name}",
+            "pictureAlt": "Digital invitation: {name}",
+            "more": "More designs",
+            "tryFree": "Try it free",
+            "from": "from {price}"
+        },
+        "homeLabel": "StoryWall home",
+        "menuLabel": "Main menu",
+        "menuButton": "Menu",
+        "login": "Log in",
+        "getStarted": "Get started",
+        "links": {
+            "products": "Products",
+            "occasions": "Occasions",
+            "packages": "Packages & pricing",
+            "partners": "Partners",
+            "faq": "FAQ",
+            "becomePartner": "Become a partner"
+        },
+        "products": {
+            "invitation": "Digital invitation",
+            "socialFeed": "Social Feed",
+            "qr": "QR Photo Upload",
+            "wishbook": "Digital guest book"
+        },
+        "occasions": {
+            "WEDDING": "Weddings",
+            "BAPTISM": "Baptisms",
+            "GENDER_REVEAL": "Gender Reveals",
+            "PRIVATE_PARTY": "Parties"
+        },
+        "footer": {
+            "tagline": "Invitations, guest photos and guest book for every event.",
+            "contact": "Contact",
+            "newsletter": "NEWSLETTER",
+            "socialLinks": {
+                "instagram": "Instagram",
+                "tiktok": "TikTok",
+                "facebook": "Facebook"
+            },
+            "copyright": "© 2026 StoryWall",
+            "vatNumber": "VAT No. {number}",
+            "gemiNumber": "Company Reg. No. {number}",
+            "legalLinks": {
+                "terms": "Terms of use",
+                "privacy": "Privacy policy",
+                "cookies": "Cookie policy",
+                "withdrawal": "Cancellations & Withdrawal",
+                "contact": "Contact",
+                "communityGuidelines": "Community Guidelines",
+                "reportContent": "Report content"
+            }
+        }
     }
 }

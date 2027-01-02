@@ -157,11 +157,12 @@ export function qrCardStyleOf(template: QrCardTemplateDto, fallback: QrCardLayou
 }
 
 // The default line under the code (a QrCardPage.lines key), by what the QR opens. A guest code's line follows
-// what it offers (the event's capabilities.guestCodeActions): photos, wishes or both.
-export type QrCardLineKey = 'join' | 'gallery' | 'guestWish' | 'guestBoth';
+// what it offers (the event's capabilities.guestCodeActions): photos, wishes or both. The event's own code opens only
+// the invitation where nobody can join.
+export type QrCardLineKey = 'join' | 'invitation' | 'gallery' | 'guestWish' | 'guestBoth';
 
-export function qrCardLineKey(targetType: QrTargetType, actions: QrGuestAction[]): QrCardLineKey {
-    if (targetType === 'EVENT_JOIN') return 'join';
+export function qrCardLineKey(targetType: QrTargetType, actions: QrGuestAction[], takesGuests: boolean): QrCardLineKey {
+    if (targetType === 'EVENT_JOIN') return takesGuests ? 'join' : 'invitation';
     if (targetType === 'MEDIA_UPLOAD') return 'gallery';
     if (actions.includes('UPLOAD') && actions.includes('WISH')) return 'guestBoth';
     return actions.includes('WISH') ? 'guestWish' : 'gallery';

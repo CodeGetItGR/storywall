@@ -2,31 +2,26 @@
 
 import { useMemo } from 'react';
 
-import { useAdminInvitationTheme, useInvitationFonts } from '@/hooks/useAdminInvitationThemes';
-import { adminThemePreview } from '@/lib/adminInvitationThemes';
-import type { ThemePreview } from '@/lib/invitation/themePreview';
+import { useAdminInvitationTheme } from '@/hooks/useAdminInvitationThemes';
+import { readThemeFeed, type ThemeFeed } from '@/lib/themeFeed';
+import { themeFeedStart } from '@/lib/themeFeedSections';
 
-export type InvitationThemePreviewState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; preview: ThemePreview };
+export type InvitationThemePreviewState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; feed: ThemeFeed };
 
-// One theme drawn as guests would see it, from the admin API, so drafts and hidden themes show too.
+// One theme on the sample feed as guests would see it, from the admin API, so drafts and hidden themes show too. The
+// same sections as its editor opens with.
 export function useInvitationThemePreview(themeId: string) {
     const themeQuery = useAdminInvitationTheme(themeId);
-    const fontsQuery = useInvitationFonts(true);
 
     const state = useMemo<InvitationThemePreviewState>(() => {
         if (themeQuery.error) return { status: 'failed' };
         if (!themeQuery.data) return { status: 'loading' };
         try {
-            return { status: 'ready', preview: adminThemePreview(themeQuery.data) };
+            return { status: 'ready', feed: readThemeFeed(themeQuery.data, themeFeedStart(themeQuery.data.eventType)) };
         } catch {
             return { status: 'failed' };
         }
     }, [themeQuery.data, themeQuery.error]);
 
-    return {
-        state,
-        name: themeQuery.data?.name ?? null,
-        // Without the font catalogue, uploaded fonts fall back; the theme still draws.
-        uploadedFonts: fontsQuery.data ?? [],
-    };
+    return { state, name: themeQuery.data?.name ?? null };
 }

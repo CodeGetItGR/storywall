@@ -14,6 +14,7 @@ import {
     invitationThemeLanguageAlternates,
     landingLanguageAlternates,
     legalPageLanguageAlternates,
+    productPageLanguageAlternates,
     qrWeddingLanguageAlternates,
     SITE_URL,
 } from '@/lib/seo';
@@ -31,6 +32,16 @@ const LEGAL_URLS = [
     `${SITE_URL}/el/legal/withdrawal-terms`,
     `${SITE_URL}/legal/community-guidelines`,
     `${SITE_URL}/el/legal/community-guidelines`,
+];
+
+// The product pages, English then Greek.
+const PRODUCT_URLS = [
+    `${SITE_URL}/digital-invitations`,
+    `${SITE_URL}/el/ilektroniko-prosklitirio`,
+    `${SITE_URL}/social-feed`,
+    `${SITE_URL}/el/social-feed`,
+    `${SITE_URL}/qr-photo-sharing`,
+    `${SITE_URL}/el/qr-photo-upload`,
 ];
 
 // Each vendor type's English page, then its Greek one.
@@ -60,12 +71,13 @@ describe('sitemap', () => {
         expect(serverPublicConfigGet).toHaveBeenCalledTimes(1);
     });
 
-    it('lists the landing, wedding QR, partner, vendor, every enabled ready occasion page and the legal pages', async () => {
+    it('lists the landing, product, wedding QR, partner, vendor, every enabled ready occasion page and the legal pages', async () => {
         serverPublicConfigGet.mockResolvedValue({ eventTypes: [{ eventTypeKey: 'WEDDING', isEnabled: true }] });
         const urls = (await sitemap()).map((entry) => entry.url);
         expect(urls).toEqual([
             SITE_URL,
             `${SITE_URL}/el`,
+            ...PRODUCT_URLS,
             `${SITE_URL}/qr-code-for-wedding-photos`,
             `${SITE_URL}/el/qr-code-gamou`,
             `${SITE_URL}/for-business`,
@@ -76,6 +88,21 @@ describe('sitemap', () => {
             ...INVITATION_CATALOGUE_URLS,
             ...LEGAL_URLS,
         ]);
+    });
+
+    it('gives each product page both language URLs, just under the landing', async () => {
+        serverPublicConfigGet.mockResolvedValue({ eventTypes: [] });
+        const byUrl = new Map((await sitemap()).map((entry) => [entry.url, entry]));
+        const invitation = byUrl.get(`${SITE_URL}/el/ilektroniko-prosklitirio`);
+        expect(invitation?.alternates?.languages).toEqual(productPageLanguageAlternates('invitation'));
+        expect(invitation?.priority).toBe(0.9);
+    });
+
+    it('leaves out the product pages on the production site before launch', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        serverPublicConfigGet.mockResolvedValue({ eventTypes: [] });
+        const urls = (await sitemap()).map((entry) => entry.url);
+        expect(urls.filter((url) => PRODUCT_URLS.includes(url))).toEqual([]);
     });
 
     it('gives the landing and partner pages their language alternates', async () => {

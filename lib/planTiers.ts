@@ -1,6 +1,7 @@
 import type { CoverageOptionResponseDto, EventTypeConvention, ModuleKey, PlanScope, PlanTierResponseDto } from '@/lib/api/types';
 import { promotedAmount, promotedOption } from '@/lib/billing';
 import { formatBytes, numberFormat } from '@/lib/format';
+import { planProduct, type SiteProduct } from '@/lib/site/products';
 
 export function scopedPlans(plans: PlanTierResponseDto[], scope: PlanScope): PlanTierResponseDto[] {
     return plans.filter((plan) => plan.scope === scope).sort((left, right) => left.sortOrder - right.sortOrder);
@@ -102,45 +103,33 @@ export function findPlanByCode(plans: PlanTierResponseDto[], scope: PlanScope, c
     return publicAssignablePlans(plans, scope).find((plan) => plan.code === code);
 }
 
-// The plan an "upgrade to X" hint names. An EVENT plan has no price of its own,
-// so it is the next plan of the same event type in catalog order that is on
-// sale. An ACCOUNT plan is the first dearer one in the same currency.
-export function findNextPlan(plans: PlanTierResponseDto[], scope: PlanScope, code: string): PlanTierResponseDto | undefined {
-    const currentPlan = scopedPlans(plans, scope).find((plan) => plan.code === code);
-    if (!currentPlan) return undefined;
-
-    if (scope === 'EVENT') {
-        return publicAssignablePlans(plans, 'EVENT').find(
-            (plan) => plan.eventTypeKey === currentPlan.eventTypeKey && plan.sortOrder > currentPlan.sortOrder && liveInitialOptions(plan).length > 0,
-        );
-    }
-
-    const currentPriceAmountMinor = currentPlan.priceAmountMinor;
-    const currentPriceCurrency = currentPlan.priceCurrency;
-    if (currentPriceAmountMinor === null || !currentPriceCurrency) return undefined;
-
-    return publicAssignablePlans(plans, scope).find(
-        (plan) =>
-            plan.code !== currentPlan.code &&
-            plan.priceCurrency === currentPriceCurrency &&
-            plan.priceAmountMinor !== null &&
-            plan.priceAmountMinor > currentPriceAmountMinor,
-    );
-}
-
 export function findPlansUnlockingModule(plans: PlanTierResponseDto[], moduleKey: ModuleKey): PlanTierResponseDto[] {
     return publicAssignablePlans(plans, 'EVENT').filter((plan) => plan.moduleKeys.includes(moduleKey));
 }
 
 // A lite plan takes no guests (photos or wishes only), so it sits apart from the full plans.
-export function isLitePlan(plan: PlanTierResponseDto): boolean {
+export function isLitePlan(plan: Partial<Pick<PlanTierResponseDto, 'requirements'>>): boolean {
     return plan.requirements?.takesGuests === false;
 }
 
-// Whether creating an event on the plan asks for its date and place. A lite plan asks for the title only.
-// True until the plan is known, so a full plan's steps don't flicker.
-export function planAsksEventDetails(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
+// Whether creating an event on the plan asks for its date: with posts or the invitation. A plan for photos or wishes
+// asks for the title only. True until the plan is known, so a full plan's steps don't flicker.
+export function planAsksDate(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
     return plan?.requirements?.needsSchedule !== false;
+}
+
+// The same for its place, which only a plan with posts needs.
+export function planAsksVenue(plan: Pick<PlanTierResponseDto, 'requirements'> | null | undefined): boolean {
+    return plan?.requirements?.needsVenue !== false;
+}
+
+// A product sold for several numbers of guests has a plan for each. A list of cards shows the first of them, for the fewest
+// guests; the others are on the slider of the create screen. Plans made by hand all stay.
+export function openingStops(plans: PlanTierResponseDto[]): PlanTierResponseDto[] {
+    const guests = (plan: PlanTierResponseDto) => plan.maxMembers ?? Infinity;
+    const isSmaller = (other: PlanTierResponseDto, plan: PlanTierResponseDto) =>
+        other.product === plan.product && other.eventTypeKey === plan.eventTypeKey && guests(other) < guests(plan);
+    return plans.filter((plan) => !plan.product || !plans.some((other) => isSmaller(other, plan)));
 }
 
 // The plans split into full and lite, each in the input order.
@@ -149,10 +138,12 @@ export function splitLitePlans<T extends PlanTierResponseDto>(plans: T[]): { ful
 }
 
 // The plans the QR wedding page sells, from the wedding plans on sale in sortOrder: the lite plans with
-// the gallery, then the first full plan. With no such lite plan, every full plan, as before lite plans.
+// the gallery, then the first full plan. With no such lite plan, every full plan, as before lite plans. The
+// combinations with the invitation are sold on the invitation's own pages.
+const INVITATION_COMBINATIONS: (SiteProduct | null)[] = ['INVITATION_QR', 'INVITATION_QR_BOOK'];
 export function qrPagePlans<T extends PlanTierResponseDto>(plans: T[]): T[] {
     const { full, lite } = splitLitePlans(plans);
-    const photoPlans = lite.filter((plan) => plan.moduleKeys.includes('gallery'));
+    const photoPlans = lite.filter((plan) => plan.moduleKeys.includes('gallery') && !INVITATION_COMBINATIONS.includes(planProduct(plan)));
     return photoPlans.length > 0 ? [...photoPlans, ...full.slice(0, 1)] : full;
 }
 

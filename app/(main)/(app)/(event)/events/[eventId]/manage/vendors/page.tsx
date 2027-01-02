@@ -1,12 +1,12 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
-import { vendorKeys } from '@/hooks/useVendors';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet } from '@/lib/api/serverFetch';
 import type { VendorLinkDto, VendorRowDto } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { isEventDeleted, readableModuleKeys } from '@/lib/eventLifecycle';
 import { makeQueryClient } from '@/lib/queryClient';
+import { vendorKeys } from '@/lib/vendors';
 
 import ManageVendorsPage from './PageClient';
 

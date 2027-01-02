@@ -12,6 +12,7 @@ import { invitationPublicUrl } from '@/lib/invitation/publication';
 import { routes } from '@/lib/routes';
 import { SITE_URL } from '@/lib/seo';
 import { listedVendors } from '@/lib/vendors';
+import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 
 export interface FeedQuickAction {
     key: FeedQuickActionKey;
@@ -23,7 +24,7 @@ export interface FeedQuickAction {
     done?: boolean;
 }
 
-// The quick actions under the feed's composer, in order: the online invitation, photo upload, the wishbook,
+// The quick actions in the feed's top bar, in order: the online invitation, photo upload, the wishbook,
 // the host's Share and the event's vendors. Each shows only when the event has it.
 export function useFeedQuickActions(event: EventDetailResponseDto): FeedQuickAction[] {
     const t = useTranslations('FeedQuickActions');
@@ -32,6 +33,8 @@ export function useFeedQuickActions(event: EventDetailResponseDto): FeedQuickAct
     const vendors = useEventVendors(readable.has('vendors') ? event.id : null);
     // Host only: unavailable for everyone else.
     const inviteShare = useInviteShare();
+    // With the customizable feed out, the feed is the invitation and has its own switch (KAN-332).
+    const feedIsInvitation = useFeedEditorEnabled();
 
     const invitationSlug = event.invitationSlug ?? null;
     const uploadToken = event.uploadToken ?? null;
@@ -41,6 +44,7 @@ export function useFeedQuickActions(event: EventDetailResponseDto): FeedQuickAct
         hasWishbook: readable.has('wishbook'),
         canShare: inviteShare.available,
         hasVendors: listedVendors(vendors.data ?? []).length > 0,
+        feedIsInvitation,
     });
 
     return keys.map((key): FeedQuickAction => {

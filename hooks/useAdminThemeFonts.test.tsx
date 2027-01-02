@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { adminInvitationThemeKeys } from '@/hooks/useAdminInvitationThemes';
 import { adminQrCardTemplateKeys } from '@/hooks/useAdminQrCardTemplates';
-import { adminThemeFontKeys, useAdminThemeFonts, useCreateThemeFont, usePatchThemeFont, useUploadThemeFontFile } from '@/hooks/useAdminThemeFonts';
+import { useAdminThemeFonts, useCreateThemeFont, usePatchThemeFont, useUploadThemeFontFile } from '@/hooks/useAdminThemeFonts';
 import { adminThemePresetKeys } from '@/hooks/useAdminThemePresets';
+import { adminThemeFontKeys } from '@/lib/adminThemeFonts';
 import { endpoints } from '@/lib/api/endpoints';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), postForm: vi.fn() }));

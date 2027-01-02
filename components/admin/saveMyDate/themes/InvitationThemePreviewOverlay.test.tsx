@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { InvitationThemePreviewOverlay } from '@/components/admin/saveMyDate/themes/InvitationThemePreviewOverlay';
 import { type AdminInvitationThemeDto, BLANK_THEME_DESIGN, blankThemeDocument } from '@/lib/adminInvitationThemes';
+import type { FeedLayoutView } from '@/lib/feedLayout';
 import messages from '@/messages/en.json';
 
 const server = vi.hoisted(() => ({ get: vi.fn() }));
@@ -12,10 +13,10 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/api/client')>()),
     api: { get: server.get },
 }));
-vi.mock('@/components/saveMyDate/invitation/InvitationRenderer', () => ({
-    InvitationRenderer: ({ document, media }: { document: { themeId: string }; media: (id: string) => string | undefined }) => (
+vi.mock('@/components/event/create/wizard/theme/ThemePreviewInvitation', () => ({
+    ThemePreviewInvitation: ({ layout }: { layout: FeedLayoutView }) => (
         <p>
-            {document.themeId}:{media('a1')}
+            {layout.document.sections[0].type}:{layout.media('a1')}
         </p>
     ),
 }));
@@ -48,9 +49,9 @@ afterEach(() => {
 });
 
 describe('InvitationThemePreviewOverlay', () => {
-    it('draws a hidden theme from the admin API, with its images', async () => {
+    it('draws a hidden theme on the feed from the admin API, with its images', async () => {
         respond(THEME);
-        expect(await screen.findByText('hidden-one:https://cdn.test/a1.webp')).toBeInTheDocument();
+        expect(await screen.findByText('feedCover:https://cdn.test/a1.webp')).toBeInTheDocument();
         expect(server.get).toHaveBeenCalledWith('/api/admin/invitation-themes/t1');
         expect(screen.getByRole('button', { name: 'Close preview' })).toBeInTheDocument();
     });

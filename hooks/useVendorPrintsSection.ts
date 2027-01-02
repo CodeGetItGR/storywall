@@ -4,16 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
-import {
-    printListKeys,
-    useDownloadPrintListPart,
-    useHostPrintList,
-    usePrintListManifest,
-    usePrintPicksContext,
-    useSetPrintsIncluded,
-} from '@/hooks/usePrintLists';
+import { useDownloadPrintListPart, useHostPrintList, usePrintListManifest, usePrintPicksContext, useSetPrintsIncluded } from '@/hooks/usePrintLists';
 import type { VendorMeDto } from '@/lib/api/types';
-import { printListSignature, printTotals } from '@/lib/printPicks';
+import { printListKeys, printListSignature, printTotals } from '@/lib/printPicks';
 import { hasVendorCapability } from '@/lib/vendors';
 
 // The photographer's Prints section: the host list, what the package includes, and the download.

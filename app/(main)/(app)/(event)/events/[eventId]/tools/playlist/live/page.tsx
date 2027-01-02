@@ -1,14 +1,13 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
 import { playlistKeys } from '@/hooks/usePlaylist';
-import { vendorKeys } from '@/hooks/useVendors';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet, serverGetOrNull } from '@/lib/api/serverFetch';
 import type { PlaylistSuggestionLeaderboardDto, VendorMeDto } from '@/lib/api/types';
 import { resolveServerEventContext, resolveServerEventDetail } from '@/lib/auth/serverEventContext';
 import { readableModuleKeys } from '@/lib/eventLifecycle';
 import { makeQueryClient } from '@/lib/queryClient';
-import { hasVendorCapability } from '@/lib/vendors';
+import { hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 import PlaylistLivePage from './PageClient';
 

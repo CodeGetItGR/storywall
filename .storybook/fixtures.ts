@@ -286,6 +286,7 @@ export const storyAppConfig = {
     eventTypeKeys: ['WEDDING'],
     translations: { eventTypes: {} },
     contentLimits: { postContentMaxLength: 500, commentContentMaxLength: 300 },
+    contentTranslation: { available: false, languages: ['en', 'el'] },
     reactionTypesByEventType: { WEDDING: storyReactionTypes },
     memberRolesByEventType: {},
     landingCategories: [],

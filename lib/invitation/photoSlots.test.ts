@@ -1,8 +1,18 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
+import { graduatePhotoSlot } from '@/lib/feedGraduates';
+import { defaultFeedLayout } from '@/lib/feedLayout';
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { isPhotoField, photoFieldSlot, photoFrameSlot, photoSlotKey, setSlotPhoto } from '@/lib/invitation/photoSlots';
+import {
+    hasPhotoField,
+    isPhotoField,
+    photoFieldSlot,
+    photoFrameSlot,
+    photoSlotKey,
+    removeFieldPhoto,
+    setSlotPhoto,
+} from '@/lib/invitation/photoSlots';
 import { sampleDraftDocument } from '@/lib/invitation/sampleDraft';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -27,9 +37,34 @@ describe('photo slots', () => {
         expect(isPhotoField('top', 'photo')).toBe(false);
     });
 
+    it('knows which sections have a photo field to fill', () => {
+        const document = sampleDraftDocument();
+        expect(hasPhotoField(sectionOf(document, 'photo'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'parentsPhoto'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'godparents'))).toBe(true);
+        expect(hasPhotoField(sectionOf(document, 'invitation'))).toBe(false);
+        // A list with no one in it has no photo field yet.
+        const godparents = sectionOf(document, 'godparents');
+        expect(hasPhotoField({ ...godparents, data: { ...godparents.data, godparents: [] } })).toBe(false);
+    });
+
     it('gives each slot its own key', () => {
         expect(photoSlotKey(photoFieldSlot('s-1', 'parentA.photo'))).toBe('field:s-1:parentA.photo');
         expect(photoSlotKey(photoFrameSlot('el-1'))).toBe('frame:el-1');
+    });
+
+    it("takes a person's photo out of its field, and leaves everything else", () => {
+        const document = sampleDraftDocument();
+        const couple = sectionOf(document, 'coupleProfiles');
+        const filled = produce(document, setSlotPhoto(photoFieldSlot(couple.id, 'partnerA.photo'), PHOTO, SIZE));
+        const next = produce(filled, removeFieldPhoto(couple.id, 'partnerA.photo'));
+        const { photo: _gone, ...rest } = couple.data.partnerA;
+        expect(sectionOf(next, 'coupleProfiles').data).toEqual({ ...couple.data, partnerA: rest });
+
+        // A text field, an item that is gone and a section that is gone are left alone.
+        expect(produce(document, removeFieldPhoto(couple.id, 'partnerA.name'))).toBe(document);
+        expect(produce(document, removeFieldPhoto(sectionOf(document, 'godparents').id, 'godparents.gone.photo'))).toBe(document);
+        expect(produce(document, removeFieldPhoto('gone', 'partnerA.photo'))).toBe(document);
     });
 
     it('puts a photo in a section field', () => {
@@ -78,5 +113,24 @@ describe('photo slots', () => {
         expect(produce(document, setSlotPhoto(photoFieldSlot(baby.id, 'babyName'), PHOTO, SIZE))).toBe(document);
         const godparents = sectionOf(document, 'godparents');
         expect(produce(document, setSlotPhoto(photoFieldSlot(godparents.id, 'godparents.gone.photo'), PHOTO, SIZE))).toBe(document);
+    });
+
+    it("puts a graduate's photo on the feed's cover, and takes it out again (KAN-306)", () => {
+        const layout = defaultFeedLayout();
+        const cover = sectionOf(layout, 'feedCover');
+        const graduates = [
+            { id: 'g1', name: 'Μαρία', degree: '', university: '' },
+            { id: 'g2', name: 'Νίκος', degree: '', university: '' },
+        ];
+        const document = produce(layout, (draft) => {
+            sectionOf(draft, 'feedCover').data.graduates = graduates;
+        });
+        const slot = graduatePhotoSlot(cover.id, 'g2');
+
+        const filled = produce(document, setSlotPhoto(slot, PHOTO, SIZE));
+        expect(sectionOf(filled, 'feedCover').data.graduates).toEqual([graduates[0], { ...graduates[1], photo: PHOTO }]);
+
+        const emptied = produce(filled, removeFieldPhoto(slot.sectionId, slot.path));
+        expect(sectionOf(emptied, 'feedCover').data.graduates).toEqual(graduates);
     });
 });

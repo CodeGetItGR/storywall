@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storyAddonStepCheckout } from '@/.storybook/featureAddons';
 import { PublishAddonSheet } from '@/components/saveMyDate/editor/publish/PublishAddonSheet';
-import type { InvitationDocument } from '@/lib/invitation/document';
 import messages from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({
@@ -26,13 +25,11 @@ vi.mock('@/hooks/useInvitationAddonStep', async (importOriginal) => {
     };
 });
 
-const document = { sections: [] } as unknown as InvitationDocument;
-
 function renderSheet() {
     const step = { open: true, eventId: 'evt-1', close: vi.fn(), fallBack: vi.fn() };
     render(
         <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-            <PublishAddonSheet step={step} draftId="draft-1" document={document} />
+            <PublishAddonSheet step={step} draftId="draft-1" />
         </NextIntlClientProvider>,
     );
     return step;

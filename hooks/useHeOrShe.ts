@@ -16,15 +16,8 @@ import type {
     QuizQuestionPatchDto,
     QuizQuestionRequestDto,
 } from '@/lib/api/types';
-import { msUntilClose } from '@/lib/heOrShe';
+import { HE_OR_SHE_MODULE, heOrSheKeys, msUntilClose } from '@/lib/heOrShe';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
-
-export const HE_OR_SHE_MODULE = 'he_or_she';
-
-export const heOrSheKeys = {
-    view: (eventId: string) => ['events', eventId, 'he-or-she'] as const,
-    results: (eventId: string) => ['events', eventId, 'he-or-she', 'results'] as const,
-};
 
 // setTimeout overflows past ~24.8 days; a closing time further out is refetched on the next visit anyway.
 const MAX_TIMER_MS = 2_147_483_647;

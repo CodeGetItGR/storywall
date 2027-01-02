@@ -11,18 +11,37 @@ export type DateLanguage = DateData['displayLanguage'];
 
 // Defaults in the invitation's own language, not the app's: they are part
 // of the host's content.
-const DISPLAY_NAMES: Record<DateLanguage, { months: string[]; weekdays: string[]; period: string }> = {
+const DISPLAY_NAMES: Record<DateLanguage, { months: string[]; weekdays: string[] }> = {
     el: {
         months: ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'],
         weekdays: ['ΚΥΡ', 'ΔΕΥ', 'ΤΡΙ', 'ΤΕΤ', 'ΠΕΜ', 'ΠΑΡ', 'ΣΑΒ'],
-        period: 'ΤΟ ΑΠΟΓΕΥΜΑ',
     },
     en: {
         months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
         weekdays: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'],
-        period: 'IN THE AFTERNOON',
     },
 };
+
+// The words under the time, each from its hour until the next one's; before the first it is still the evening of the
+// last (owner, 2026-12-25).
+const DAY_PERIODS: Record<DateLanguage, { from: number; words: string }[]> = {
+    el: [
+        { from: 5, words: 'ΤΟ ΠΡΩΙ' },
+        { from: 12, words: 'ΤΟ ΜΕΣΗΜΕΡΙ' },
+        { from: 15, words: 'ΤΟ ΑΠΟΓΕΥΜΑ' },
+        { from: 20, words: 'ΤΟ ΒΡΑΔΥ' },
+    ],
+    en: [
+        { from: 5, words: 'IN THE MORNING' },
+        { from: 12, words: 'IN THE AFTERNOON' },
+        { from: 18, words: 'IN THE EVENING' },
+    ],
+};
+
+function dayPeriodWords(hour: number, language: DateLanguage): string {
+    const periods = DAY_PERIODS[language];
+    return (periods.findLast(({ from }) => hour >= from) ?? periods[periods.length - 1]).words;
+}
 
 const FALLBACK_ISO = '2026-07-12T18:00';
 
@@ -74,7 +93,7 @@ export function dateDisplayModel(data: DateData): DateDisplayModel {
         number: data.number || String(dayNum),
         monthGenitive: data.monthGenitive || legacyMonth || monthName,
         time: data.time || raw.slice(11, 16) || '18:00',
-        periodLabel: data.periodLabel || names.period,
+        periodLabel: data.periodLabel || dayPeriodWords(parts?.hour ?? 18, lang),
     };
 }
 
@@ -115,7 +134,7 @@ export function applyDateLanguage(data: DateData, language: DateLanguage) {
     data.monthNumber = String(parts.month).padStart(2, '0');
     data.yearLabel = String(parts.year);
     data.yearShort = String(parts.year).slice(-2);
-    data.periodLabel = DISPLAY_NAMES[language].period;
+    data.periodLabel = dayPeriodWords(parts.hour, language);
     data.time = data.iso.slice(11, 16);
 }
 
@@ -133,9 +152,9 @@ export function upperWithoutAccents(value: string): string {
 
 export type CalendarCell = { value: number; adjacent: boolean; event: boolean };
 
-// A six-week month grid. Greek calendars start on Monday, English ones on Sunday.
+// A six-week month grid, its weeks from Monday in both languages (owner, 2026-12-24).
 export function calendarMonth(model: DateDisplayModel): { headings: string[]; cells: CalendarCell[] } {
-    const startDow = model.lang === 'el' ? 1 : 0;
+    const startDow = 1;
     const firstDow = new Date(model.year, model.monthIndex, 1).getDay();
     const offset = (firstDow - startDow + 7) % 7;
     const daysThis = new Date(model.year, model.monthIndex + 1, 0).getDate();

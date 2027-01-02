@@ -9,6 +9,7 @@ import InviteOnboardingBoundary from './InviteOnboardingBoundary';
 const mocks = vi.hoisted(() => ({
     replace: vi.fn(),
     accept: vi.fn(),
+    search: new URLSearchParams(),
     myEvents: { data: [] as { eventId: string }[] | undefined, isLoading: false },
     preview: {
         inviteToken: 'tok',
@@ -25,7 +26,7 @@ vi.mock('next-intl', () => ({
     useTranslations: (ns?: string) => (key: string) => (ns === 'Vendors.invite' ? `vendor:${key}` : key),
     useLocale: () => 'en',
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }), useSearchParams: () => mocks.search }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true, isBootstrapping: false }) }));
 vi.mock('@/hooks/useApiErrorMessage', () => ({ useApiErrorMessage: () => () => 'error copy' }));
 vi.mock('@/hooks/useMyEvents', () => ({ useMyEvents: () => mocks.myEvents }));
@@ -57,8 +58,38 @@ describe('InviteOnboardingBoundary accepting as a signed-in user', () => {
         mocks.myEvents = { data: [], isLoading: false };
         mocks.preview.vendorType = null;
         mocks.preview.alreadyUsed = false;
+        mocks.search = new URLSearchParams();
     });
     afterEach(cleanup);
+
+    // KAN-246: a module block's Open on the signed-out feed lands on its tool after joining.
+    it('opens next once accepted when it is a page of this event', async () => {
+        mocks.search = new URLSearchParams({ next: '/events/event-1/tools/gallery' });
+        mocks.accept.mockResolvedValue({ eventId: 'event-1' });
+        render(<InviteOnboardingBoundary token="tok" />);
+
+        fireEvent.click(screen.getByRole('button', { name: /join/ }));
+
+        await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/events/event-1/tools/gallery'));
+    });
+
+    it('ignores next for another event', async () => {
+        mocks.search = new URLSearchParams({ next: '/events/event-2/tools/gallery' });
+        mocks.accept.mockResolvedValue({ eventId: 'event-1' });
+        render(<InviteOnboardingBoundary token="tok" />);
+
+        fireEvent.click(screen.getByRole('button', { name: /join/ }));
+
+        await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/events/event-1/feed'));
+    });
+
+    it('sends an existing member to next', async () => {
+        mocks.search = new URLSearchParams({ next: '/events/event-1/tools/wishbook' });
+        mocks.myEvents = { data: [{ eventId: 'event-1' }], isLoading: false };
+        render(<InviteOnboardingBoundary token="tok" />);
+
+        await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/events/event-1/tools/wishbook'));
+    });
 
     it('opens the event once accepted', async () => {
         mocks.accept.mockResolvedValue({ eventId: 'event-1' });

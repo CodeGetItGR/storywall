@@ -4,12 +4,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { patchPostInCaches, refreshFeedFirstPage, removePostFromFeed } from '@/hooks/usePosts';
-import { vendorKeys } from '@/hooks/useVendors';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { PostResponseDto, SneakPeekPatchDto, SneakPeekRequestDto, SneakPeekSummaryDto, VendorMeDto } from '@/lib/api/types';
 import { postKeys } from '@/lib/postQueries';
 import { isStaleSneakPeekError } from '@/lib/sneakPeek';
+import { vendorKeys } from '@/lib/vendors';
 
 function summaryOf(post: PostResponseDto | null): SneakPeekSummaryDto {
     return post

@@ -1,4 +1,12 @@
-import type { QuizAnswerType, QuizPollsQuestion, QuizQuestionKind } from '@/lib/api/types';
+import type { QuizAnswerType, QuizPollsQuestion, QuizPollsViewDto, QuizQuestionKind } from '@/lib/api/types';
+
+// Here, not in the hook, so a server page can seed them.
+export const QUIZ_POLLS_MODULE = 'quiz_polls';
+
+export const quizPollsKeys = {
+    view: (eventId: string) => ['events', eventId, 'quiz-polls'] as const,
+    results: (eventId: string) => ['events', eventId, 'quiz-polls', 'results'] as const,
+};
 
 // Limits the backend enforces (quiz-polls-fe-integration.md). Checked here for UX only.
 export const QUIZ_POLLS_MAX_QUESTIONS = 30;
@@ -8,8 +16,10 @@ export const QUIZ_POLLS_SIDE_LABEL_MAX = 40;
 export const QUIZ_TYPES: QuizAnswerType[] = ['CHOICE', 'YES_NO', 'HE_SHE'];
 export const POLL_TYPES: QuizAnswerType[] = ['CHOICE', 'YES_NO', 'HE_SHE', 'DATE', 'TIME', 'NUMBER', 'FILL_GAP', 'FREE_TEXT'];
 
-export function typesFor(kind: QuizQuestionKind): QuizAnswerType[] {
-    return kind === 'QUIZ' ? QUIZ_TYPES : POLL_TYPES;
+// Without two named people (`hasSides`) there is nobody for a He/She question to be about.
+export function typesFor(kind: QuizQuestionKind, withSides = true): QuizAnswerType[] {
+    const types = kind === 'QUIZ' ? QUIZ_TYPES : POLL_TYPES;
+    return withSides ? types : types.filter((type) => type !== 'HE_SHE');
 }
 
 /** Answered by picking one of a fixed set, so it shows as choice rows rather than an input. */
@@ -22,9 +32,22 @@ export type SideLabels = {
     she: string;
 };
 
+type SideLabelKeys = { he: 'groom' | 'dad' | 'he'; she: 'bride' | 'mum' | 'she' };
+
+// The event types whose two people the app can name.
+const NAMED_SIDES: Partial<Record<string, SideLabelKeys>> = {
+    WEDDING: { he: 'groom', she: 'bride' },
+    BAPTISM: { he: 'dad', she: 'mum' },
+};
+
 /** Message keys for the two sides of a He/She question when the host hasn't named them. */
-export function defaultSideLabelKeys(eventType: string | null | undefined): { he: 'groom' | 'dad'; she: 'bride' | 'mum' } {
-    return eventType === 'BAPTISM' ? { he: 'dad', she: 'mum' } : { he: 'groom', she: 'bride' };
+export function defaultSideLabelKeys(eventType: string | null | undefined): SideLabelKeys {
+    return NAMED_SIDES[eventType ?? ''] ?? { he: 'he', she: 'she' };
+}
+
+/** Whether the two sides have names: from the event type, or both written by the host. */
+export function hasSides(eventType: string | null | undefined, view: Pick<QuizPollsViewDto, 'heLabel' | 'sheLabel'> | undefined): boolean {
+    return Boolean(NAMED_SIDES[eventType ?? ''] || (view?.heLabel && view.sheLabel));
 }
 
 export interface PickOption {

@@ -9,7 +9,10 @@ import messages from '@/messages/en.json';
 
 import LoginPage from './page';
 
-type OAuthButtonsProps = { onSignIn: (provider: 'GOOGLE' | 'APPLE', idToken: string) => Promise<void>; onError: (error: unknown) => void };
+type OAuthButtonsProps = {
+    onSignIn: (provider: 'GOOGLE' | 'APPLE', idToken: string, name?: { firstName?: string; lastName?: string }) => Promise<void>;
+    onError: (error: unknown) => void;
+};
 
 const mocks = vi.hoisted(() => ({
     oauth: vi.fn(),
@@ -139,6 +142,34 @@ describe('LoginPage and a Google/Apple sign-in that would create an account', ()
         expect(mocks.oauth).toHaveBeenLastCalledWith('GOOGLE', {
             idToken: 'google-id-token',
             inviteToken: undefined,
+            acceptedTermsVersion: '2026-10-04',
+            acceptedGuidelinesVersion: '2026-09-30',
+            adultConfirmed: true,
+        });
+    });
+
+    // Apple sends the name only on this first sign-in, so the resend must still carry it.
+    it("keeps Apple's first-time name through the acceptance step", async () => {
+        mocks.oauth.mockRejectedValueOnce(signupRequired()).mockResolvedValueOnce({ role: 'USER' });
+        renderPage();
+
+        await act(() => mocks.oauthButtons!.onSignIn('APPLE', 'apple-id-token', { firstName: 'Maria', lastName: 'Papadopoulou' }));
+        expect(mocks.oauth).toHaveBeenCalledWith('APPLE', {
+            idToken: 'apple-id-token',
+            inviteToken: undefined,
+            firstName: 'Maria',
+            lastName: 'Papadopoulou',
+        });
+        const dialog = screen.getByRole('dialog');
+        tick(dialog);
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Create account' }));
+
+        await waitFor(() => expect(mocks.navigateAfterSignIn).toHaveBeenCalledTimes(1));
+        expect(mocks.oauth).toHaveBeenLastCalledWith('APPLE', {
+            idToken: 'apple-id-token',
+            inviteToken: undefined,
+            firstName: 'Maria',
+            lastName: 'Papadopoulou',
             acceptedTermsVersion: '2026-10-04',
             acceptedGuidelinesVersion: '2026-09-30',
             adultConfirmed: true,

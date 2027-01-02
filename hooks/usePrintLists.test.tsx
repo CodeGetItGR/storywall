@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { vendorKeys } from '@/hooks/useVendors';
 import { ApiError } from '@/lib/api/client';
 import type { PrintListDto, PrintListItemDto } from '@/lib/api/types';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
@@ -17,7 +16,6 @@ const download = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock('@/lib/download', () => download);
 
 import {
-    printListKeys,
     useAddHostPrintItems,
     useDownloadPrintListPart,
     useHostPrintList,
@@ -27,6 +25,8 @@ import {
     useRemovePrintItem,
     useSetPrintsIncluded,
 } from '@/hooks/usePrintLists';
+import { printListKeys } from '@/lib/printPicks';
+import { vendorKeys } from '@/lib/vendors';
 
 const list: PrintListDto = {
     id: 'l1',

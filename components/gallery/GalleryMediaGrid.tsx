@@ -9,6 +9,7 @@ import { MediaThumbnail } from '@/components/common/MediaThumbnail';
 import { GalleryMediaGridSkeleton } from '@/components/gallery/GallerySkeletons';
 import { PrintBadge } from '@/components/gallery/print/PrintBadge';
 import { ToolEmptyState } from '@/components/tools/ToolEmptyState';
+import { useMediaAlt } from '@/hooks/useMediaAlt';
 import type { MediaResponseDto } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +42,7 @@ export function GalleryMediaGrid({
     onMediaContextMenu,
 }: GalleryMediaGridProps) {
     const t = useTranslations('GalleryPage');
+    const mediaAlt = useMediaAlt();
     const handleMediaClick = useCallback(
         (event: MouseEvent<HTMLButtonElement>) => {
             const id = event.currentTarget.dataset.mediaId;
@@ -70,17 +72,14 @@ export function GalleryMediaGrid({
                     <div className="grid grid-cols-2 gap-3 px-2 sm:grid-cols-3 lg:grid-cols-4">
                         {items.map((item) => {
                             const isSelected = selectedIds.has(item.id);
+                            const description = mediaAlt(item);
                             return (
                                 <button
                                     key={item.id}
                                     type="button"
                                     data-media-id={item.id}
                                     aria-pressed={selectionMode ? isSelected : undefined}
-                                    aria-label={
-                                        selectionMode
-                                            ? t(isSelected ? 'unselectMedia' : 'selectMedia', { filename: item.originalFilename })
-                                            : item.originalFilename
-                                    }
+                                    aria-label={selectionMode ? t(isSelected ? 'unselectMedia' : 'selectMedia', { description }) : description}
                                     onPointerDown={handleMediaPointerDown}
                                     onPointerUp={onMediaPointerEnd}
                                     onPointerCancel={onMediaPointerEnd}
@@ -100,7 +99,7 @@ export function GalleryMediaGrid({
                                             mediaType={item.mediaType}
                                             status={item.status}
                                             thumbnailUrl={item.thumbnailUrl}
-                                            alt={item.originalFilename}
+                                            alt={description}
                                             fill
                                             sizes="(min-width: 1024px) 25vw, 50vw"
                                             className={cn(

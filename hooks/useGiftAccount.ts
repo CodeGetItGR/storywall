@@ -3,16 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
-import { useModuleReadable } from '@/hooks/useModuleReadable';
+import { useModuleReadableForSetup } from '@/hooks/useModuleReadableForSetup';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { EventGiftAccountRequestDto, EventGiftAccountResponseDto } from '@/lib/api/types';
-
-export const giftAccountKeys = { event: (eventId: string) => ['events', eventId, 'gift-account'] as const };
+import { giftAccountKeys } from '@/lib/giftAccount';
+import { isTrialEvent } from '@/lib/invitationTrial/trialEvent';
 
 export function useGiftAccount(eventId: string | null) {
     const { isAuthenticated } = useAuth();
-    const wishlistReadable = useModuleReadable(eventId, 'wishlist');
+    const wishlistReadable = useModuleReadableForSetup(eventId, 'wishlist');
 
     return useQuery({
         queryKey: giftAccountKeys.event(eventId ?? ''),
@@ -24,7 +24,7 @@ export function useGiftAccount(eventId: string | null) {
                 throw error;
             }
         },
-        enabled: Boolean(eventId) && isAuthenticated && wishlistReadable,
+        enabled: Boolean(eventId) && !isTrialEvent(eventId) && isAuthenticated && wishlistReadable,
     });
 }
 

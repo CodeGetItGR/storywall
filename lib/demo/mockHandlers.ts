@@ -13,6 +13,7 @@ import type {
     MediaResponseDto,
     PlaylistSuggestionLeaderboardDto,
     PostResponseDto,
+    PrintPicksContextDto,
     QrLinkResponseDto,
     QrLinkStatsDto,
     RsvpResponseDto,
@@ -286,6 +287,7 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
             addons: [],
             discount: null,
             storageTrimDueAt: null,
+            plan: session.plan,
         };
     }
 
@@ -456,11 +458,17 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         ...(appOrigin ? [http.get(`${appOrigin}/api/qr-card-artwork/:templateId/:version`, () => passthrough())] : []),
         // The live discount on the QR page's promo: public, the same for every visitor.
         ...(appOrigin ? [http.get(`${appOrigin}/api/discount-campaign`, () => passthrough())] : []),
+        // Uploaded fonts, from this app's own route: public files, the same for every visitor.
+        ...(appOrigin ? [http.get(`${appOrigin}/api/theme-fonts/:key/:file`, () => passthrough())] : []),
+        // INVIART's cards on the Overview: public shop data, the same for every visitor.
+        ...(appOrigin ? [http.get(`${appOrigin}/api/inviart/:eventType`, () => passthrough())] : []),
 
         // --- Me ---
         http.get(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
         // A language change saves nothing in the demo.
         http.patch(`${API_BASE_URL}/api/me`, () => HttpResponse.json(me())),
+        // The demo host has no business profile.
+        http.get(`${API_BASE_URL}/api/me/business-profile`, () => new HttpResponse(null, { status: 404 })),
         http.get(`${API_BASE_URL}/api/me/events`, () => HttpResponse.json(db.list('members').filter((m) => m.id === viewerMemberId))),
 
         // --- Live feed stream: useEventFeedStream skips the demo. If anything still asks, 404 stops its retries. ---
@@ -481,15 +489,29 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
             });
             return HttpResponse.json(currentEvent());
         }),
-        http.get(`${API_BASE_URL}/api/events/:eventId/usage`, () => HttpResponse.json(session.usage)),
+        http.get(`${API_BASE_URL}/api/events/:eventId/usage`, () => HttpResponse.json({ ...session.usage, planTierName: session.planTierName })),
         http.get(`${API_BASE_URL}/api/events/:eventId/billing`, () => HttpResponse.json(billing())),
         http.get(`${API_BASE_URL}/api/events/:eventId/upgrade-options`, () => HttpResponse.json([])),
         http.get(`${API_BASE_URL}/api/events/:eventId/extension-options`, () => HttpResponse.json([])),
+        http.get(`${API_BASE_URL}/api/events/:eventId/withdrawals`, () => HttpResponse.json([])),
+
+        // --- Vendors: the snapshot has none yet (KAN-321), so the section stays hidden ---
+        http.get(`${API_BASE_URL}/api/events/:eventId/vendors`, () => HttpResponse.json([])),
+        http.get(`${API_BASE_URL}/api/events/:eventId/print-picks`, () =>
+            HttpResponse.json({ guestScope: 'OFF', photographers: [] } satisfies PrintPicksContextDto),
+        ),
         http.get(`${API_BASE_URL}/api/events/:eventId/qr-links/stats`, () => HttpResponse.json(qrLinkStats())),
         // The designs the real event has, carried by the snapshot: the demo prints the same cards production does.
         http.get(`${API_BASE_URL}/api/events/:eventId/qr-card-templates`, () =>
             HttpResponse.json({ available: session.qrCardTemplates.length > 0, templates: session.qrCardTemplates }),
         ),
+
+        // --- The designed invitation, with the fonts it is drawn with. Read only: saving one is blocked below like every other call without a mock ---
+        http.get(`${API_BASE_URL}/api/events/:eventId/feed-layout`, () =>
+            session.feedLayout ? HttpResponse.json(session.feedLayout) : new HttpResponse(null, { status: 404 }),
+        ),
+        http.get(`${API_BASE_URL}/api/invitation-fonts/files`, () => HttpResponse.json(session.invitationFonts)),
+        http.get(`${API_BASE_URL}/api/invitation-typography-presets`, () => HttpResponse.json(session.typographyPresets)),
 
         // --- The gift the event was given as (gift mode), so the claim card can be printed here too ---
         http.get(`${API_BASE_URL}/api/events/:eventId/gift`, () =>
@@ -611,6 +633,9 @@ export function createDemoHandlers(session: DemoSession, appOrigin: string | nul
         ),
 
         // --- RSVPs ---
+        // Nothing counts the demo's visitors: each made-up guest opened the invitation twice.
+        http.get(`${API_BASE_URL}/api/events/:eventId/invitation-visits`, () => HttpResponse.json({ visits: db.list('members').length * 2 })),
+
         http.get(`${API_BASE_URL}/api/events/:eventId/rsvps/report`, ({ request }) => {
             const reportType = new URL(request.url).searchParams.get('reportType') ?? '';
             const event = currentEvent();

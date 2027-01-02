@@ -31,6 +31,7 @@ const ENDED_EVENT: BusinessEventDto = {
 function renderSection(overrides: Partial<ComponentProps<typeof BusinessEventsSection>> = {}) {
     const props = {
         events: [OPEN_EVENT, ENDED_EVENT],
+        businessType: 'PHOTOGRAPHER' as const,
         isLoading: false,
         loadFailed: false,
         hasMore: false,
@@ -71,14 +72,24 @@ describe('BusinessEventsSection', () => {
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
     });
 
-    it('shows the vendor type on each row', () => {
+    it('shows the vendor type on a row only when it differs from the business type', () => {
         renderSection({ events: [OPEN_EVENT] });
+        expect(screen.queryByText(/Photographer/)).not.toBeInTheDocument();
+        cleanup();
+        renderSection({ events: [OPEN_EVENT], businessType: 'PLANNER' });
         expect(screen.getByText(/Photographer/)).toBeInTheDocument();
+    });
+
+    it('shows the date on its tile and reads the full date out', () => {
+        renderSection({ events: [OPEN_EVENT] });
+        expect(screen.getByText('12')).toBeInTheDocument();
+        expect(screen.getByText('Jun')).toBeInTheDocument();
+        expect(screen.getByText(/Jun 12, 2026/)).toHaveClass('sr-only');
     });
 
     it('shows views only for rows that have them', () => {
         renderSection();
-        expect(screen.getByText('1,200 views')).toBeInTheDocument();
+        expect(screen.getByText(/1,200 views/)).toBeInTheDocument();
         expect(screen.getAllByText(/views?$/)).toHaveLength(1);
         expect(screen.getByText(/80 guests/)).toBeInTheDocument();
         expect(screen.getByText(/1 guest\b/)).toBeInTheDocument();

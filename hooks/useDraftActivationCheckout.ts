@@ -5,13 +5,14 @@ import { useCallback, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { appConfigKeys } from '@/hooks/useAppConfig';
-import { billingKeys, useCheckout, useEventQuote } from '@/hooks/useBilling';
+import { useCheckout, useEventQuote } from '@/hooks/useBilling';
 import { usePartnerBrandingConsent } from '@/hooks/usePartnerBrandingConsent';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { CollaborationCodePreviewResponseDto } from '@/lib/api/types';
 import { navigateToCheckout } from '@/lib/billing';
+import { billingKeys } from '@/lib/billingKeys';
 import { flowErrorCode, trackFlow } from '@/lib/flowTracking';
 
 const ACTIVATION_QUOTE = { kind: 'ACTIVATION' } as const;

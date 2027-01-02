@@ -18,6 +18,8 @@ type ModalSize = keyof typeof sizeMap | 'full';
 
 // Base UI's finalFocus: an element to focus, true for the default, false for nothing.
 export type ModalFinalFocus = ComponentProps<typeof Dialog.Popup>['finalFocus'];
+// Base UI's initialFocus: where focus goes once the dialog opens.
+export type ModalInitialFocus = ComponentProps<typeof Dialog.Popup>['initialFocus'];
 
 interface ModalProps {
     open: boolean;
@@ -39,6 +41,8 @@ interface ModalProps {
     layer?: 'default' | 'overStory';
     /** Where focus goes once the dialog closes. Defaults to the element that opened it. */
     finalFocus?: ModalFinalFocus;
+    /** Where focus goes once the dialog opens. Defaults to Base UI's choice (the first control, often Close). */
+    initialFocus?: ModalInitialFocus;
 }
 
 export function Modal({
@@ -57,6 +61,7 @@ export function Modal({
     closeDisabled = false,
     layer = 'default',
     finalFocus,
+    initialFocus,
 }: ModalProps) {
     const isFull = size === 'full';
     const isSheet = variant === 'sheet';
@@ -97,6 +102,7 @@ export function Modal({
                     aria-label={ariaLabel}
                     aria-labelledby={labelledBy}
                     finalFocus={finalFocus}
+                    initialFocus={initialFocus}
                     className={cn(
                         scopeClass,
                         'motion-surface fixed flex flex-col bg-background outline-none',

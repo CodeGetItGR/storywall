@@ -1,8 +1,8 @@
 import type { EventDetailResponseDto, EventPatchDto } from '@/lib/api/types';
 import { getCreateEventCatalogEntry } from '@/lib/createEventCatalog';
 import { formatEventDateParts } from '@/lib/datetime';
-import { eventCapabilities } from '@/lib/eventCapabilities';
-import { isModuleAvailable } from '@/lib/eventLifecycle';
+import { eventCapabilities, offersDateAndPlace } from '@/lib/eventCapabilities';
+import { hostsScheduleAvailable, isModuleAvailable } from '@/lib/eventLifecycle';
 
 // The parts of the Settings invite preview that open an editor of their own (KAN-228).
 // The venue is a session, edited in the Schedule editor sheet, so it is not one of them.
@@ -10,9 +10,9 @@ export type SettingsPart = 'cover' | 'title' | 'date' | 'location' | 'descriptio
 
 type PartsInput = Pick<EventDetailResponseDto, 'id' | 'status' | 'deletedAt' | 'suspended' | 'capabilities' | 'modules'>;
 
-// A lite event has no guests, so no date or place to set.
+// An event without the feed or the invitation is offered no date or place.
 export function showsDetailsParts(event: PartsInput): boolean {
-    return eventCapabilities(event)?.showsDetailsSettings ?? true;
+    return offersDateAndPlace(event);
 }
 
 // The parts an event shows, in preview order.
@@ -21,11 +21,12 @@ export function getSettingsParts(event: PartsInput): SettingsPart[] {
 }
 
 // Weddings and baptisms have a venue (the secondary session). It can be added only while the
-// plan has the schedule, as the Schedule tool asks.
+// plan has the schedule, as the Schedule tool asks, or Save my date, whose invitation shows it (KAN-328).
 export function showsVenuePart(event: Pick<EventDetailResponseDto, 'eventType' | 'modules'> & PartsInput): boolean {
     const takesGuests = eventCapabilities(event)?.takesGuests ?? true;
+    const invitation = isModuleAvailable(event.modules, 'save_my_date');
     const hasVenueConvention = Boolean(getCreateEventCatalogEntry(event.eventType)?.secondarySessionTitleKey);
-    return takesGuests && hasVenueConvention && isModuleAvailable(event.modules, 'schedule');
+    return (takesGuests || invitation) && hasVenueConvention && hostsScheduleAvailable(event.modules);
 }
 
 // Only the text fields that changed, trimmed. An editor sends nothing else.

@@ -2,11 +2,10 @@ import { type Draft, produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 
 import type { InvitationDocument } from '@/lib/invitation/document';
-import { MAX_TEXT } from '@/lib/invitation/primitives';
+import { MAX_SHORT_TEXT, MAX_TEXT } from '@/lib/invitation/primitives';
 import { SAMPLE_DOCUMENT, SAMPLE_THEME } from '@/lib/invitation/samples';
 import {
     addTextElement,
-    BASE_TEXT_COLORS,
     canAddText,
     deleteText,
     fontOptions,
@@ -14,12 +13,12 @@ import {
     isEmptyAddedText,
     readText,
     sameFont,
-    textColorSwatches,
     textMergeKey,
     textSectionId,
     textSizeOptions,
     type TextTarget,
     textTargetKey,
+    themeColors,
     writeColor,
     writeStyle,
     writeText,
@@ -129,6 +128,15 @@ describe('writeStyle', () => {
     });
 });
 
+describe('writeText on a schedule time (KAN-326)', () => {
+    it("keeps it within the format's short-text limit", () => {
+        const program = SAMPLE_DOCUMENT.sections.find((section) => section.type === 'program' || section.type === 'programIcons')!;
+        const id = program.type === 'program' || program.type === 'programIcons' ? program.data.items[0].id : '';
+        const next = edit((draft) => writeText(draft, field(program.id, `items.${id}.time`), 'x'.repeat(MAX_SHORT_TEXT + 50)));
+        expect(readText(next, field(program.id, `items.${id}.time`))?.text).toHaveLength(MAX_SHORT_TEXT);
+    });
+});
+
 describe('writeColor', () => {
     it('colours one text', () => {
         const next = edit((draft) => writeColor(draft, INVITATION_TEXT, '#123456', 'text'));
@@ -148,6 +156,14 @@ describe('writeColor', () => {
         const next = edit((draft) => writeColor(draft, field('s-faq', 'title'), '#123456', 'section'));
         const faq = sectionOf(next, 's-faq');
         expect(faq.type === 'faq' && faq.data.faqStyle).toMatchObject({ questionColor: '#123456', answerColor: '#123456', borderWidth: 1 });
+    });
+
+    it('leaves a list row to its style group: no style of its own (KAN-326)', () => {
+        const faq = sectionOf(SAMPLE_DOCUMENT, 's-faq');
+        const rowPath = faq.type === 'faq' ? `items.${faq.data.items[0].id}.question` : '';
+        const next = edit((draft) => writeColor(draft, field('s-faq', 'title'), '#123456', 'section', ['title', rowPath]));
+        expect(sectionOf(next, 's-faq').textStyles[rowPath]).toBeUndefined();
+        expect(readText(next, field('s-faq', 'title'))?.style.color).toBe('#123456');
     });
 
     it('colours every text of the invitation, as the old global text colour', () => {
@@ -214,11 +230,8 @@ describe('adding and deleting texts', () => {
 });
 
 describe('toolbar choices', () => {
-    it('lists the theme colours, then the used ones, then the base colours, once each', () => {
-        const swatches = textColorSwatches(SAMPLE_DOCUMENT, SAMPLE_THEME);
-        expect(swatches.slice(0, 4)).toEqual(['#b8dfd3', '#efe7ec', '#2f2b2d', '#7a5c61']);
-        expect(swatches).toEqual(expect.arrayContaining([...BASE_TEXT_COLORS]));
-        expect(new Set(swatches.map((color) => color.toLowerCase())).size).toBe(swatches.length);
+    it("lists the theme's own colours", () => {
+        expect(themeColors(SAMPLE_THEME)).toEqual(['#b8dfd3', '#efe7ec', '#2f2b2d']);
     });
 
     it('lists the theme fonts, then the used ones, then every font', () => {

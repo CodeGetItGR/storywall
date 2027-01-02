@@ -26,6 +26,7 @@ import type {
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
 import { PLAN_COMPARISON_EMPTY } from '@/lib/planComparison';
+import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 const moduleIcons: Record<string, ComponentType<{ className?: string }>> = {
     posts: MessageSquareText,
@@ -158,21 +159,22 @@ export function resolveModuleCopy({
 // module-names-per-event-type-fe-integration.md §2).
 export const MODULE_COPY_FIELDS = ['name', 'description', 'cardLabel'] as const;
 export type ModuleCopyField = (typeof MODULE_COPY_FIELDS)[number];
-export const MODULE_COPY_LOCALES = ['en', 'el'] as const;
+export const MODULE_COPY_LOCALES = ['el', 'en'] as const;
 export type ModuleCopyLocale = (typeof MODULE_COPY_LOCALES)[number];
 export const MODULE_COPY_MAX_LENGTH: Record<ModuleCopyField, number> = { name: 40, description: 160, cardLabel: 40 };
 
 export type ModuleCopyDraft = Record<ModuleCopyField, Record<ModuleCopyLocale, string>>;
 type ModuleCopyOverrides = Partial<Record<ModuleCopyField, LocalizedText | null>>;
 
-export function hasModuleCopyOverride(row: ModuleCopyOverrides): boolean {
-    return MODULE_COPY_FIELDS.some((field) => Boolean(row[field]));
-}
-
 export function moduleCopyDraft(row: ModuleCopyOverrides): ModuleCopyDraft {
     const draft = {} as ModuleCopyDraft;
     for (const field of MODULE_COPY_FIELDS) draft[field] = { en: row[field]?.en ?? '', el: row[field]?.el ?? '' };
     return draft;
+}
+
+export function isModuleCopyChanged(row: ModuleCopyOverrides, draft: ModuleCopyDraft): boolean {
+    const saved = moduleCopyDraft(row);
+    return MODULE_COPY_FIELDS.some((field) => MODULE_COPY_LOCALES.some((locale) => draft[field][locale].trim() !== saved[field][locale]));
 }
 
 // The PATCH body for a draft: a field left empty in both locales goes back to
@@ -196,8 +198,31 @@ export function enabledModuleKeys(moduleKeys: string[], modules: PlatformModuleR
     return moduleKeys.filter((moduleKey) => enabledKeys.has(moduleKey));
 }
 
+// The plans without the features switched off in admin: a plan can't promise them, nor be sold as one of them. As they
+// are while the modules aren't known.
+export function withEnabledModules(plans: PlanTierResponseDto[], modules: PlatformModuleResponseDto[]): PlanTierResponseDto[] {
+    if (modules.length === 0) return plans;
+    return plans.map((plan) => {
+        const moduleKeys = enabledModuleKeys(plan.moduleKeys, modules);
+        return moduleKeys.length === plan.moduleKeys.length ? plan : { ...plan, moduleKeys };
+    });
+}
+
 export function publicEnabledModules(modules: PlatformModuleResponseDto[]): PlatformModuleResponseDto[] {
     return modules.filter((module_) => module_.isEnabled).sort((left, right) => left.sortOrder - right.sortOrder);
+}
+
+// The invitation opens on the event's feed, so a plan without posts (Wishbook, QR, Bundle) never sells it as an add-on;
+// the server refuses it too.
+export function opensOnPlan(moduleKey: string, plan: Pick<PlanTierResponseDto, 'moduleKeys'>): boolean {
+    return moduleKey !== SAVE_MY_DATE_MODULE_KEY || plan.moduleKeys.includes('posts');
+}
+
+// What the server would sell on this plan. A public plan's moduleConfigs has a row for every module its event type
+// supports, and the server refuses the rest. With no rows at all (the admin endpoints) it says nothing.
+function sellableOnPlan(moduleKey: string, plan: PlanTierResponseDto): boolean {
+    const supported = Object.keys(plan.moduleConfigs ?? {});
+    return !plan.moduleKeys.includes(moduleKey) && opensOnPlan(moduleKey, plan) && (supported.length === 0 || supported.includes(moduleKey));
 }
 
 export function publicAssignableModuleUnlocks(
@@ -217,7 +242,7 @@ export function publicAssignableModuleUnlocks(
                 service.isAssignable &&
                 service.grantsModuleKey &&
                 enabledModules.has(service.grantsModuleKey) &&
-                !plan.moduleKeys.includes(service.grantsModuleKey) &&
+                sellableOnPlan(service.grantsModuleKey, plan) &&
                 (service.planTierIds.length === 0 || service.planTierIds.includes(plan.id)),
         )
         .sort((left, right) => {
@@ -243,7 +268,7 @@ export function publicAssignableEventAddons(
 
             if (service.kind === 'MODULE_UNLOCK') {
                 return Boolean(
-                    service.grantsModuleKey && enabledModuleKeys.has(service.grantsModuleKey) && !plan.moduleKeys.includes(service.grantsModuleKey),
+                    service.grantsModuleKey && enabledModuleKeys.has(service.grantsModuleKey) && sellableOnPlan(service.grantsModuleKey, plan),
                 );
             }
 

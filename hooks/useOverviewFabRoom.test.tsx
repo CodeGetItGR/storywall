@@ -23,6 +23,11 @@ describe('useOverviewFabRoom', () => {
         expect(renderHook(() => useOverviewFabRoom()).result.current).toBe(false);
     });
 
+    it('keeps no room on checkout, which has no button', () => {
+        mocks.pathname = '/events/e1/checkout/success';
+        expect(renderHook(() => useOverviewFabRoom()).result.current).toBe(false);
+    });
+
     it('keeps no room on the feed, which has its own', () => {
         mocks.pathname = '/events/e1/feed';
         expect(renderHook(() => useOverviewFabRoom()).result.current).toBe(false);

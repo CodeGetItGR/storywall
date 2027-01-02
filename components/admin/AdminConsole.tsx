@@ -16,6 +16,7 @@ import { CollaborationsSection } from '@/components/admin/collaborations/Collabo
 import { CostTrackingPanel } from '@/components/admin/CostTrackingPanel';
 import { DemoEventsSection } from '@/components/admin/demoEvents/DemoEventsSection';
 import { EventsSection } from '@/components/admin/events/EventsSection';
+import { EventTypesSection } from '@/components/admin/eventTypes/EventTypesSection';
 import { FunnelPanel } from '@/components/admin/funnel/FunnelPanel';
 import { InviartCollectionsPanel } from '@/components/admin/inviart/InviartCollectionsPanel';
 import { ModerationPanel } from '@/components/admin/moderation/ModerationPanel';
@@ -32,6 +33,7 @@ import { PlatformMetricsPanel } from '@/components/admin/PlatformMetricsPanel';
 import { QrCardTemplatesPanel } from '@/components/admin/qrCards/QrCardTemplatesPanel';
 import { ReactionTypesCatalogPanel } from '@/components/admin/ReactionTypesCatalogPanel';
 import { SiteNoticesPanel } from '@/components/admin/siteNotices/SiteNoticesPanel';
+import { TextStylesPanel } from '@/components/admin/textStyles/TextStylesPanel';
 import { ThemeFontsPanel } from '@/components/admin/themeFonts/ThemeFontsPanel';
 import { ThemePresetsPanel } from '@/components/admin/themePresets/ThemePresetsPanel';
 import { VendorMessagesPanel } from '@/components/admin/vendorMessages/VendorMessagesPanel';
@@ -52,6 +54,7 @@ export function AdminConsole() {
     if (tab === 'campaigns') return <CampaignsPanel canEditDiscount={role === 'ADMIN'} />;
     if (tab === 'moduleUsage') return <ModuleUsagePanel />;
     if (tab === 'paidServices') return <PaidServicesCatalogPanel />;
+    if (tab === 'eventTypes') return <EventTypesSection />;
     if (tab === 'plans') return <PlansSection />;
     if (tab === 'discountCodes') return <AdminDiscountCodesPanel />;
     if (tab === 'guestOffer') return <AdminGuestOfferPanel />;
@@ -61,6 +64,7 @@ export function AdminConsole() {
     if (tab === 'reactionTypes') return <ReactionTypesCatalogPanel />;
     if (tab === 'themePresets') return <ThemePresetsPanel />;
     if (tab === 'themeFonts') return <ThemeFontsPanel />;
+    if (tab === 'textStyles') return <TextStylesPanel />;
     if (tab === 'qrCards') return <QrCardTemplatesPanel />;
     if (tab === 'demoEvents') return <DemoEventsSection />;
     if (tab === 'withdrawals') return <WithdrawalsSection />;

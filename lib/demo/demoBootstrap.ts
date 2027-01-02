@@ -55,8 +55,8 @@ export async function bootstrapDemo(
 
     const contentVersion = demoContentVersion(result.snapshot);
     const snapshot = rebaseSnapshot(result.snapshot);
-    const planTierName = config?.planTiers.find((tier) => tier.code === snapshot.usage.planTier)?.name ?? null;
-    const session = createDemoSession(eventTypeKey, snapshot, contentVersion, planTierName);
+    const plan = config?.planTiers.find((tier) => tier.code === snapshot.usage.planTier) ?? null;
+    const session = createDemoSession(eventTypeKey, snapshot, contentVersion, plan);
     // A restored session keeps the visitor's changes but needs this snapshot's media URLs.
     swapMediaUrls(session.db, snapshot);
     keepStoriesLive(session.db);

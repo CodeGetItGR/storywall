@@ -1,7 +1,25 @@
 import { ApiError } from '@/lib/api/client';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
-import type { GiftClaimPreviewDto, GiftClaimState, GiftFramingDto, GiftHandoverRequestDto, GiftHandoverResponseDto, PlanTierResponseDto } from '@/lib/api/types';
+import type {
+    GiftClaimPreviewDto,
+    GiftClaimState,
+    GiftFramingDto,
+    GiftHandoverRequestDto,
+    GiftHandoverResponseDto,
+    PlanTierResponseDto,
+} from '@/lib/api/types';
 import { routes } from '@/lib/routes';
+
+// Here, not in the hook, so a server page can seed them.
+export const giftKeys = {
+    event: (eventId: string) => ['events', eventId, 'gift'] as const,
+    // The card just issued, PIN included. Kept only in memory: no endpoint returns
+    // the PIN again. Outside ['events', id] so an event refetch never touches it.
+    issuedCard: (eventId: string) => ['gift-cards', eventId] as const,
+    claimPreview: (token: string) => ['gift-claims', token] as const,
+    // Per viewer: a signed-in caller is also told whether the card is theirs.
+    claimPreviewFor: (token: string, userId: string | null) => [...giftKeys.claimPreview(token), userId ?? 'visitor'] as const,
+};
 
 // Server limits for PUT /api/events/{id}/gift.
 export const GIFT_RECIPIENT_LABEL_MAX_LENGTH = 120;
@@ -143,4 +161,37 @@ export function canPrintGiftCard(gift: Pick<GiftHandoverResponseDto, 'token' | '
 // honorees may not know yet, and guests could pass it on, so it stays hidden.
 export function inviteGiftFraming(gift: GiftFramingDto | null | undefined): GiftFramingDto | null {
     return gift?.claimed ? gift : null;
+}
+
+// The how-it-works steps: add the names, print the card, the recipient claims it.
+export const GIFT_STEP_COUNT = 3;
+
+/**
+ * How many of the steps are done: 0 before setup, 1 until a working card is
+ * made (a locked card needs a new one), 2 while the card waits to be claimed,
+ * all once it is claimed. A cancelled gift has no progress (null).
+ */
+export function giftStepsDone(gift: Pick<GiftHandoverResponseDto, 'status'> | null): number | null {
+    if (!gift) return 0;
+    switch (gift.status) {
+        case 'NOT_ISSUED':
+        case 'LOCKED':
+            return 1;
+        case 'ISSUED':
+            return 2;
+        case 'CLAIMED':
+        case 'COMPLETED':
+            return GIFT_STEP_COUNT;
+        default:
+            return null;
+    }
+}
+
+export type GiftStepState = 'done' | 'current' | 'upcoming' | 'plain';
+
+// How one step shows, given giftStepsDone: a cancelled gift (null) marks none.
+export function giftStepState(index: number, stepsDone: number | null): GiftStepState {
+    if (stepsDone === null) return 'plain';
+    if (index < stepsDone) return 'done';
+    return index === stepsDone ? 'current' : 'upcoming';
 }

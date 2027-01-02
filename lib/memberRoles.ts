@@ -11,6 +11,7 @@ import type {
     MemberRoleOptionDto,
     MemberRoleRequestDto,
 } from '@/lib/api/types';
+import { canSetUpModule, isDraftWithInvitation } from '@/lib/draftInvitation';
 import { isEventDeleted, isModuleAvailable } from '@/lib/eventLifecycle';
 
 // /api/config memberRolesByEventType: each event type's role catalog,
@@ -307,7 +308,7 @@ type RoleEvent = {
     status: EventStatus;
     deletedAt: string | null;
     suspended?: boolean;
-    modules: Pick<EventModuleResponseDto, 'moduleKey' | 'isAvailable'>[];
+    modules: Pick<EventModuleResponseDto, 'moduleKey' | 'isAvailable' | 'isAvailableForSetup'>[];
 };
 
 function rolesWritable(event: RoleEvent | null | undefined): event is RoleEvent {
@@ -317,6 +318,12 @@ function rolesWritable(event: RoleEvent | null | undefined): event is RoleEvent 
 
 export function canEditOwnRole(event: RoleEvent | null | undefined, member: Pick<EventMemberResponseDto, 'isFeatured'> | null | undefined): boolean {
     return rolesWritable(event) && member !== null && member !== undefined && !member.isFeatured;
+}
+
+// canEditOwnRole, and in the setup guide of an unpaid invitation too: the server takes a host's own role then, nobody else's.
+export function canSetUpOwnRole(event: RoleEvent | null | undefined, member: Pick<EventMemberResponseDto, 'isFeatured'> | null | undefined): boolean {
+    if (canEditOwnRole(event, member)) return true;
+    return isDraftWithInvitation(event) && canSetUpModule(event?.modules, 'member_roles') && Boolean(member) && !member?.isFeatured;
 }
 
 export function canManageMemberRoles(event: RoleEvent | null | undefined, canModerate: boolean): boolean {
@@ -355,4 +362,13 @@ export function withoutRoleSheetParam(pathname: string, search: string): string 
 
 export function rolePromptStorageKey(memberId: string): string {
     return `sw.rolePrompt.${memberId}`;
+}
+
+// This device has asked: the prompt (useRolePromptOnce) stays away. Without storage it never opens anyway.
+export function rememberRolePrompt(memberId: string): void {
+    try {
+        window.localStorage.setItem(rolePromptStorageKey(memberId), '1');
+    } catch {
+        // Storage blocked.
+    }
 }

@@ -52,4 +52,9 @@ describe('planRowDetail', () => {
     it('says unlimited when a limit is null', () => {
         expect(planRowDetail({ maxMembers: null, storageBytes: null }, copy)).toBe('Unlimited guests · Unlimited storage');
     });
+
+    it('names only the storage of a lite plan, which takes no guests', () => {
+        const requirements = { takesGuests: false, needsSchedule: false, needsVenue: false };
+        expect(planRowDetail({ maxMembers: null, storageBytes: null, requirements }, copy)).toBe('Unlimited storage');
+    });
 });

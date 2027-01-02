@@ -110,6 +110,7 @@ function makeConfig(): AppConfigResponseDto {
         withdrawal: { termsVersion: '1' } as AppConfigResponseDto['withdrawal'],
         coverage: { minDaysAfterStart: 30, defaultEventDurationHours: 24 },
         contentLimits: {} as AppConfigResponseDto['contentLimits'],
+        contentTranslation: { available: false, languages: ['en', 'el'] },
         reactionTypesByEventType: {},
         memberRolesByEventType: {},
         landingCategories: [],
@@ -307,6 +308,25 @@ describe('useLandingPricingPlans', () => {
         const row = result.current.groups?.[0].items[0].qrPagePlans ?? [];
         expect(row.map((plan) => plan.code)).toEqual(['QR', 'BUNDLE', 'START']);
         expect(row.map((plan) => plan.features)).toEqual([['Gallery'], ['Everything in QR', 'Wishbook'], ['Gallery', 'Posts']]);
+    });
+
+    it('shows a product sold on the guest slider as one card, for the fewest guests', async () => {
+        const config = makeConfig();
+        const feed = (maxMembers: number) =>
+            planTier({
+                id: `f${maxMembers}`,
+                code: `FEED_${maxMembers}`,
+                product: 'FEED',
+                maxMembers,
+                eventTypeKey: 'WEDDING',
+                moduleKeys: ['posts'],
+            });
+        config.planTiers = [feed(100), feed(200), feed(300)];
+        config.landingCategories = [{ id: 'weddings', name: { en: 'Weddings' }, description: {}, isDefault: true, eventTypeKeys: ['WEDDING'] }];
+        publicGet.mockResolvedValue(config);
+        const { result } = renderHook(() => useLandingPricingPlans(), { wrapper: makeWrapper('en') });
+        await waitFor(() => expect(result.current.groups).not.toBeNull());
+        expect(result.current.groups?.[0].items[0].plans.map(({ code }) => code)).toEqual(['FEED_100']);
     });
 
     it('has no lite row for a type without lite plans', async () => {

@@ -72,6 +72,29 @@ export function isQrWeddingPath(pathname: string | null): boolean {
     return locales.some((locale) => QR_WEDDING_PATHS[locale] === pathname);
 }
 
+// The product pages. Each slug holds the search its page is written for, in its language, and never changes once live.
+export const PRODUCT_PAGE_PATHS = {
+    invitation: { en: '/digital-invitations', el: '/el/ilektroniko-prosklitirio' },
+    socialFeed: { en: '/social-feed', el: '/el/social-feed' },
+    qr: { en: '/qr-photo-sharing', el: '/el/qr-photo-upload' },
+} as const satisfies Record<string, Record<Locale, string>>;
+
+export type ProductPage = keyof typeof PRODUCT_PAGE_PATHS;
+export const PRODUCT_PAGES = Object.keys(PRODUCT_PAGE_PATHS) as ProductPage[];
+
+export function getProductPagePath(page: ProductPage, locale: Locale): string {
+    return PRODUCT_PAGE_PATHS[page][locale];
+}
+
+// The product page a URL shows, and in which language. Null for every other path.
+export function productPageForPath(pathname: string | null): { page: ProductPage; locale: Locale } | null {
+    for (const locale of locales) {
+        const page = PRODUCT_PAGES.find((candidate) => PRODUCT_PAGE_PATHS[candidate][locale] === pathname);
+        if (page) return { page, locale };
+    }
+    return null;
+}
+
 // The Save my date theme catalogue, one URL per language, and one page per theme under it. Same rules as
 // the partner page's slugs. The theme slugs are the backend's, the same in both languages.
 export const INVITATION_CATALOGUE_PATHS: Record<Locale, string> = {
@@ -143,6 +166,7 @@ export function publicPageLocale(pathname: string): Locale | null {
         locales.find(
             (locale) => pathname === getPublicLandingPath(locale) || pathname === FOR_BUSINESS_PATHS[locale] || pathname === QR_WEDDING_PATHS[locale],
         ) ??
+        productPageForPath(pathname)?.locale ??
         vendorPageForPath(pathname)?.locale ??
         invitationPageForPath(pathname)?.locale ??
         null
@@ -153,6 +177,8 @@ export function publicPageLocale(pathname: string): Locale | null {
 export function publicTwinPath(pathname: string | null, target: Locale): string | null {
     if (isPublicLandingPath(pathname)) return getPublicLandingPath(target);
     if (isForBusinessPath(pathname)) return getForBusinessPath(target);
+    const productPage = productPageForPath(pathname);
+    if (productPage) return getProductPagePath(productPage.page, target);
     const vendorPage = vendorPageForPath(pathname);
     if (vendorPage) return getVendorPagePath(vendorPage.type, target);
     const invitationPage = invitationPageForPath(pathname);

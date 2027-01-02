@@ -69,7 +69,7 @@ function SortableRow({ row, onOpen }: { row: SettingsItemRow; onOpen: (id: strin
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 pr-3 text-left hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
             >
                 {row.detail && <span className="shrink-0 text-[12px] text-(--smd-editor-muted) tabular-nums">{row.detail}</span>}
-                <span className="min-w-0 flex-1 truncate text-[13px]">{row.label}</span>
+                <span className={cn('min-w-0 flex-1 truncate text-[13px]', row.isHint && 'text-(--smd-editor-muted)')}>{row.label}</span>
                 <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
             </button>
         </li>

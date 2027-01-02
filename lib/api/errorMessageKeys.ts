@@ -43,6 +43,11 @@ export type ApiErrorMessageKey =
     | 'outreachRequestDecided'
     | 'outreachRequestPending'
     | 'partnerBrandingNoticeOutdated'
+    | 'inquiryDateOutOfRange'
+    | 'inquiryContactRequired'
+    | 'inquiryConsentRequired'
+    | 'inquiryAlreadySent'
+    | 'inquiryDailyLimitReached'
     | 'concurrentModification'
     | 'conflict'
     | 'emailConfirmationLinkInvalid'
@@ -163,6 +168,8 @@ export type ApiErrorMessageKey =
     | 'eventStartTooFarAhead'
     | 'eventCreationLocked'
     | 'eventDraftLimitReached'
+    | 'unpaidEventLimitReached'
+    | 'feedLayoutDraftPhotoLimit'
     | 'eventDeleteAlreadyPending'
     | 'eventDeleteNotPrimaryHost'
     | 'eventDeleteOtpExpired'
@@ -214,6 +221,10 @@ export type ApiErrorMessageKey =
     | 'invitationExhausted'
     | 'invitationExpired'
     | 'invitationNotFound'
+    | 'invitationTrialLimit'
+    | 'invitationTrialPlanChosen'
+    | 'invitationTrialsOff'
+    | 'invitationTrialUploadsPaused'
     | 'malformedRequestBody'
     | 'mediaFileCorrupt'
     | 'mediaFileTooLarge'
@@ -328,7 +339,6 @@ export type ApiErrorMessageKey =
     | 'moduleAlreadyGranted'
     | 'moduleCopyIncomplete'
     | 'moduleCopyTooLong'
-    | 'moduleCopyModuleUnsupported'
     | 'withdrawalNotPrimaryHost'
     | 'oauthEmailUnverified'
     | 'wishAudioTooLarge'
@@ -371,6 +381,20 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.CAMPAIGN_LINK_MOVE_DISCOUNT]: 'campaignLinkMoveDiscount',
     [ERROR_CODES.CAMPAIGN_CLOSED_FOR_LINKS]: 'campaignClosedForLinks',
     [ERROR_CODES.CAMPAIGN_LINK_NAME_TAKEN]: 'discountCampaignLinkNameTaken',
+    // Admin only. The admin screens show the reasons instead (lib/planProblems.ts).
+    [ERROR_CODES.PLAN_TIER_NOT_SELLABLE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_POSTS_REQUIRED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_REFUSED]: 'conflict',
+    [ERROR_CODES.PRICE_TABLE_STALE]: 'conflict',
+    [ERROR_CODES.PLAN_TIER_IN_PRICE_TABLE]: 'conflict',
+    [ERROR_CODES.EVENT_TYPE_HAS_PRICE_TABLE]: 'conflict',
+    // The trial's own screens answer these two: they open the event it became, or ask for the acceptance.
+    [ERROR_CODES.INVITATION_TRIAL_PUBLISHED]: 'conflict',
+    [ERROR_CODES.INVITATION_TRIAL_ACCEPTANCE_REQUIRED]: 'conflict',
+    [ERROR_CODES.INVITATION_TRIAL_LIMIT]: 'invitationTrialLimit',
+    [ERROR_CODES.INVITATION_TRIALS_OFF]: 'invitationTrialsOff',
+    [ERROR_CODES.INVITATION_TRIAL_UPLOADS_PAUSED]: 'invitationTrialUploadsPaused',
+    [ERROR_CODES.INVITATION_TRIAL_PLAN_CHOSEN]: 'invitationTrialPlanChosen',
     [ERROR_CODES.CONFLICT]: 'conflict',
     [ERROR_CODES.CONCURRENT_MODIFICATION]: 'concurrentModification',
     [ERROR_CODES.COVERAGE_ENDED]: 'coverageEnded',
@@ -393,6 +417,8 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.EVENT_START_TOO_FAR_AHEAD]: 'eventStartTooFarAhead',
     [ERROR_CODES.EVENT_CREATION_LOCKED]: 'eventCreationLocked',
     [ERROR_CODES.EVENT_DRAFT_LIMIT_REACHED]: 'eventDraftLimitReached',
+    [ERROR_CODES.UNPAID_EVENT_LIMIT_REACHED]: 'unpaidEventLimitReached',
+    [ERROR_CODES.FEED_LAYOUT_DRAFT_PHOTO_LIMIT]: 'feedLayoutDraftPhotoLimit',
     [ERROR_CODES.EVENT_DELETE_ALREADY_PENDING]: 'eventDeleteAlreadyPending',
     [ERROR_CODES.EVENT_DELETE_NOT_PRIMARY_HOST]: 'eventDeleteNotPrimaryHost',
     [ERROR_CODES.EVENT_DELETE_OTP_EXPIRED]: 'eventDeleteOtpExpired',
@@ -427,6 +453,13 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.EMAIL_CODE_NOT_REQUESTED]: 'emailCodeExpired',
     [ERROR_CODES.EMAIL_CODE_TOO_MANY_ATTEMPTS]: 'emailCodeTooManyAttempts',
     [ERROR_CODES.EMAIL_ALREADY_VERIFIED]: 'emailAlreadyVerified',
+    [ERROR_CODES.INQUIRY_DATE_OUT_OF_RANGE]: 'inquiryDateOutOfRange',
+    [ERROR_CODES.INQUIRY_CONTACT_REQUIRED]: 'inquiryContactRequired',
+    [ERROR_CODES.INQUIRY_CONSENT_REQUIRED]: 'inquiryConsentRequired',
+    [ERROR_CODES.INQUIRY_ALREADY_SENT]: 'inquiryAlreadySent',
+    // The ask sheet names the partner itself (Vendors.inquiry.partnerUnavailable); this is the fallback elsewhere.
+    [ERROR_CODES.INQUIRY_PARTNER_UNAVAILABLE]: 'resourceNotFound',
+    [ERROR_CODES.INQUIRY_DAILY_LIMIT_REACHED]: 'inquiryDailyLimitReached',
     [ERROR_CODES.WISH_AUDIO_TOO_LARGE]: 'wishAudioTooLarge',
     [ERROR_CODES.WISH_AUDIO_NOT_AUDIO]: 'wishAudioNotAudio',
     [ERROR_CODES.WISH_AUDIO_TOO_LONG]: 'wishAudioTooLong',
@@ -576,7 +609,6 @@ export const API_ERROR_MESSAGE_KEYS = {
     [ERROR_CODES.MODULE_ALREADY_GRANTED]: 'moduleAlreadyGranted',
     [ERROR_CODES.MODULE_COPY_INCOMPLETE]: 'moduleCopyIncomplete',
     [ERROR_CODES.MODULE_COPY_TOO_LONG]: 'moduleCopyTooLong',
-    [ERROR_CODES.MODULE_COPY_MODULE_UNSUPPORTED]: 'moduleCopyModuleUnsupported',
     [ERROR_CODES.EVENT_HOST_ALREADY_CO_HOST]: 'eventHostAlreadyCoHost',
     [ERROR_CODES.EVENT_HOST_LAST_HOST]: 'eventHostLastHost',
     [ERROR_CODES.EVENT_HOST_ALREADY_PRIMARY]: 'eventHostAlreadyPrimary',
@@ -690,5 +722,7 @@ export type RateLimitedMessage =
 // for most of an hour, which reads badly in seconds.
 export function rateLimitedMessage(seconds: number | undefined): RateLimitedMessage {
     if (!seconds) return { key: 'rateLimited' };
-    return seconds > 90 ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } } : { key: 'rateLimitedWithWait', values: { seconds } };
+    return seconds > 90
+        ? { key: 'rateLimitedWithWaitMinutes', values: { minutes: Math.ceil(seconds / 60) } }
+        : { key: 'rateLimitedWithWait', values: { seconds } };
 }

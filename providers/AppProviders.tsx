@@ -7,6 +7,7 @@ import { BetaFeedback } from '@/components/betaFeedback/BetaFeedback';
 import { CampaignAttributionTracker } from '@/components/layout/CampaignAttributionTracker';
 import { PartnerCodeLinkTracker } from '@/components/layout/PartnerCodeLinkTracker';
 import { SignupSourceTracker } from '@/components/layout/SignupSourceTracker';
+import { TikTokClickTracker } from '@/components/layout/TikTokClickTracker';
 import { GuidelinesAcceptanceGate, GuidelinesGateSignOutHold } from '@/components/legal/GuidelinesAcceptanceGate';
 import { useAuth } from '@/hooks/useAuth';
 import { useInAppHistoryTracking } from '@/hooks/useInAppHistoryTracking';
@@ -80,6 +81,7 @@ export function AppProviders({ children, handoff = null }: { children: ReactNode
             <AppConfigBootstrap />
             <SignupSourceTracker />
             <CampaignAttributionTracker />
+            <TikTokClickTracker />
             <PartnerCodeLinkTracker />
             <AuthProvider handoff={handoff}>
                 <DemoRouteAuthScope>

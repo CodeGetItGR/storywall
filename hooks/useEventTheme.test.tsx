@@ -4,10 +4,11 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventKeys } from '@/hooks/useEvent';
-import { eventThemeKeys, useEventThemePresets, useSetEventTheme } from '@/hooks/useEventTheme';
+import { useEventThemePresets, useSetEventTheme } from '@/hooks/useEventTheme';
 import { ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { ERROR_CODES } from '@/lib/api/errors';
+import { eventThemeKeys } from '@/lib/eventTheme';
 
 const apiGet = vi.fn();
 const apiPut = vi.fn();

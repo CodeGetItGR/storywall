@@ -1,4 +1,20 @@
+import type { QueryKey } from '@tanstack/react-query';
+
 import type { MediaResponseDto, PrintListItemDto } from '@/lib/api/types';
+
+// Print picks (spec 2026-10-23). Here, not in the hook, so a server page can seed them.
+export const printListKeys = {
+    context: (eventId: string) => ['events', eventId, 'print-picks'] as const,
+    host: (eventId: string, vendorId: string) => ['events', eventId, 'print-lists', 'host', vendorId] as const,
+    mine: (eventId: string, vendorId: string) => ['events', eventId, 'print-lists', 'mine', vendorId] as const,
+    guests: (eventId: string) => ['events', eventId, 'print-lists', 'guests'] as const,
+    archive: (eventId: string, listId: string) => ['events', eventId, 'print-lists', 'archive', listId] as const,
+};
+
+// Every print query of every event: the context and all lists (archive manifests included, they carry list contents).
+export function isEventPrintKey(queryKey: QueryKey): boolean {
+    return queryKey[0] === 'events' && (queryKey[2] === 'print-picks' || queryKey[2] === 'print-lists');
+}
 
 // The backend's limits (print-picks.max-list-items, max-print-sizes, copies 1–99).
 export const PRINT_LIST_MAX_ITEMS = 100;

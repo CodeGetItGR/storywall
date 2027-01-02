@@ -1,6 +1,6 @@
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
-import { isInvitationSlug } from '@/lib/invitation/inviteHost';
+import { isInvitationSlug, PUBLISHED_INVITATION_PATH_PREFIX, publishedInvitationPath } from '@/lib/invitation/inviteHost';
 
 // A published copy of a draft, as POST /publish and GET /publication answer (guestwall-be PublicationDto).
 export type InvitationPublicationDto = {
@@ -93,15 +93,15 @@ export function canPublishSlug(check: SlugCheck): boolean {
     return check === 'available' || check === 'unknown';
 }
 
-// The host guests open: invite. in front of the site's host, without www.
-export function inviteHostFor(siteUrl: string): string {
+// The start of the link the publish sheet shows before the name: the site's host without www, and the page's path.
+export function invitationLinkPrefix(siteUrl: string): string {
     const host = new URL(siteUrl).host.replace(/^www\./, '');
-    return `invite.${host}`;
+    return `${host}${PUBLISHED_INVITATION_PATH_PREFIX}/`;
 }
 
-// The link guests open.
+// The link guests open, on the main site (KAN-335).
 export function invitationPublicUrl(siteUrl: string, slug: string): string {
-    return `https://${inviteHostFor(siteUrl)}/${slug}`;
+    return new URL(publishedInvitationPath(slug), siteUrl).href;
 }
 
 // The published copy of a draft, or null when it was never published.

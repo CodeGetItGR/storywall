@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 export function PlanCreateAssignments({
     eventTypeKey,
     moduleKeys,
+    lockedModuleKeys,
     eventTypes,
     modules,
     eventTypeLocked = false,
@@ -20,6 +21,8 @@ export function PlanCreateAssignments({
 }: {
     eventTypeKey: EventTypeConvention | null;
     moduleKeys: ModuleKey[];
+    // Ticked because another ticked module brings them.
+    lockedModuleKeys: ModuleKey[];
     eventTypes: PlatformEventTypeResponseDto[];
     modules: PlatformModuleResponseDto[];
     eventTypeLocked?: boolean;
@@ -56,25 +59,28 @@ export function PlanCreateAssignments({
             {/* Included modules */}
             <AdminSection title={t('planModules.createTitle')} description={t('planModules.createHint')}>
                 <div className="grid gap-x-4 sm:grid-cols-2">
-                    {modules.map((moduleItem) => (
-                        <label
-                            key={moduleItem.moduleKey}
-                            className={cn(
-                                'flex min-h-10 items-center gap-2 border-b border-border/70 py-2 text-sm font-semibold',
-                                moduleItem.isEnabled ? 'cursor-pointer text-ink-muted' : 'cursor-not-allowed text-ink-faint',
-                            )}
-                        >
-                            <input
-                                type="checkbox"
-                                value={moduleItem.moduleKey}
-                                checked={moduleKeys.includes(moduleItem.moduleKey)}
-                                onChange={onModuleChangeAction}
-                                disabled={!moduleItem.isEnabled}
-                                className="h-4 w-4 accent-primary"
-                            />
-                            <span>{moduleItem.name}</span>
-                        </label>
-                    ))}
+                    {modules.map((moduleItem) => {
+                        const disabled = !moduleItem.isEnabled || lockedModuleKeys.includes(moduleItem.moduleKey);
+                        return (
+                            <label
+                                key={moduleItem.moduleKey}
+                                className={cn(
+                                    'flex min-h-10 items-center gap-2 border-b border-border/70 py-2 text-sm font-semibold',
+                                    disabled ? 'cursor-not-allowed text-ink-faint' : 'cursor-pointer text-ink-muted',
+                                )}
+                            >
+                                <input
+                                    type="checkbox"
+                                    value={moduleItem.moduleKey}
+                                    checked={moduleKeys.includes(moduleItem.moduleKey)}
+                                    onChange={onModuleChangeAction}
+                                    disabled={disabled}
+                                    className="h-4 w-4 accent-primary"
+                                />
+                                <span>{moduleItem.name}</span>
+                            </label>
+                        );
+                    })}
                 </div>
             </AdminSection>
         </>

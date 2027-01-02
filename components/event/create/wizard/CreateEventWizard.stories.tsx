@@ -6,6 +6,7 @@ import { withAppContext } from '@/.storybook/appContext';
 import { copyFor } from '@/.storybook/copy';
 import { storyUser, storyWizardAppConfig, storyWizardPlans } from '@/.storybook/fixtures';
 import { CreateEventWizard } from '@/components/event/create/wizard/CreateEventWizard';
+import { COMBINATION_PLANS, PRODUCTION_PLANS, TABLE_PLANS } from '@/lib/__fixtures__/eventPlans';
 import type { EventTypeConvention, PlanTierResponseDto } from '@/lib/api/types';
 import { clearCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { rememberCodeSentAt } from '@/lib/emailCode';
@@ -27,6 +28,7 @@ const ANSWERS = {
     locationAddress: 'Kifisias 123, Athens',
     mapsUrl: '',
     themePresetId: null,
+    saveMyDateThemeSlug: null,
     gift: { isGift: false, details: EMPTY_GIFT_DETAILS },
     checkoutCode: '',
 };
@@ -97,6 +99,45 @@ export const PlanStepLitePlan: Story = { parameters: nav({ step: 'plan', type: '
 
 export const ComparePlans: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'STORY', sheet: 'plans' }) };
 
+// The plans of a price table: six products, two of them in three sizes.
+const tablePlans: Story['beforeEach'] = ({ msw }) => {
+    msw.use(http.get(PLANS_URL, () => HttpResponse.json(TABLE_PLANS)));
+};
+
+export const SixProducts: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200' }), beforeEach: tablePlans };
+
+export const SixProductsOneSize: Story = { parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_INVITATION' }), beforeEach: tablePlans };
+
+export const CompareSixProducts: Story = {
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200', sheet: 'plans' }),
+    beforeEach: tablePlans,
+};
+
+// The invitation with its three extras: QR photos and the guest book ticked, then Social Feed with everything in it.
+const combinationPlans: Story['beforeEach'] = ({ msw }) => {
+    msw.use(http.get(PLANS_URL, () => HttpResponse.json(COMBINATION_PLANS)));
+};
+
+export const InvitationExtras: Story = {
+    tags: ['visual-mobile-only'],
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_INVITATION_QR_BOOK' }),
+    beforeEach: combinationPlans,
+};
+
+export const InvitationWithSocialFeed: Story = {
+    tags: ['visual-mobile-only'],
+    parameters: nav({ step: 'plan', type: 'wedding', plan: 'WEDDING_ALL_200' }),
+    beforeEach: combinationPlans,
+};
+
+// Production's wedding plans: one product, so no product buttons.
+export const OneProduct: Story = {
+    parameters: nav({ step: 'plan', type: 'wedding' }),
+    beforeEach({ msw }) {
+        msw.use(http.get(PLANS_URL, () => HttpResponse.json(PRODUCTION_PLANS.filter((plan) => plan.eventTypeKey === 'WEDDING'))));
+    },
+};
+
 export const DetailsStep: Story = {
     parameters: nav({ step: 'details', type: 'wedding', plan: 'STORY' }),
     beforeEach: seed('details', 'WEDDING', 'STORY'),
@@ -122,6 +163,23 @@ export const ReviewStep: Story = {
     parameters: nav({ step: 'overview', type: 'wedding', plan: 'STORY' }),
     beforeEach: seed('overview', 'WEDDING', 'STORY'),
 };
+
+// The review of a product with the invitation, for a signed-in host: it can be designed before paying.
+export const ReviewDesignFirst: Story = {
+    parameters: {
+        ...nav({ step: 'overview', type: 'wedding', plan: 'WEDDING_INVITATION' }),
+        app: { user: storyUser, appConfig: storyWizardAppConfig },
+    },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(PLANS_URL, () => HttpResponse.json(TABLE_PLANS)),
+            http.get('*/api/invitation-themes', () => HttpResponse.json([])),
+        );
+        return seed('overview', 'WEDDING', 'WEDDING_INVITATION')();
+    },
+};
+
+export const ReviewDesignFirstMobile: Story = { ...ReviewDesignFirst, globals: { viewport: { value: 'mobile', isRotated: false } } };
 
 export const AccountStep: Story = {
     parameters: nav({ step: 'account' }),
@@ -166,21 +224,35 @@ export const AccountCodeWrong: Story = {
     },
 };
 
-// Lite plans: the QR plan from the shared fixture, plus a Wishbook and a Bundle plan, none asking for a date or place.
+// Lite plans: the QR plan from the shared fixture, plus a Wishbook, a Bundle and an invitation plan. The invitation has
+// START's lengths, so they cover the saved date.
 const LITE_REQUIREMENTS = { takesGuests: false, needsSchedule: false, needsVenue: false };
 const QR_PLAN = storyWizardPlans.find((plan) => plan.code === 'QR')!;
+const START_PLAN = storyWizardPlans.find((plan) => plan.code === 'START')!;
 const LITE_PLANS = [
     { ...QR_PLAN, requirements: LITE_REQUIREMENTS },
     { ...QR_PLAN, id: 'plan-WISHBOOK', code: 'WISHBOOK', name: 'WISHBOOK', moduleKeys: ['wishbook'], requirements: LITE_REQUIREMENTS },
     { ...QR_PLAN, id: 'plan-BUNDLE', code: 'BUNDLE', name: 'BUNDLE', moduleKeys: ['gallery', 'wishbook'], requirements: LITE_REQUIREMENTS },
+    {
+        ...START_PLAN,
+        id: 'plan-INVITATION',
+        code: 'INVITATION',
+        name: 'INVITATION',
+        moduleKeys: ['save_my_date', 'schedule', 'rsvp'],
+        requirements: { ...LITE_REQUIREMENTS, needsSchedule: true },
+    },
 ] as PlanTierResponseDto[];
 
 // A lite plan's details step.
-function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE'): Story {
+function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE' | 'INVITATION'): Story {
     return {
         parameters: nav({ step: 'details', type: 'wedding', plan }),
         beforeEach({ msw }) {
-            msw.use(http.get(PLANS_URL, () => HttpResponse.json([...storyWizardPlans.filter((entry) => entry.code !== 'QR'), ...LITE_PLANS])));
+            msw.use(
+                http.get(PLANS_URL, () => HttpResponse.json([...storyWizardPlans.filter((entry) => entry.code !== 'QR'), ...LITE_PLANS])),
+                // The invitation plan reads the theme cards for its next step.
+                http.get('*/api/invitation-themes', () => HttpResponse.json([])),
+            );
             return seed('details', 'WEDDING', plan)();
         },
     };
@@ -189,3 +261,4 @@ function liteDetails(plan: 'QR' | 'WISHBOOK' | 'BUNDLE'): Story {
 export const LiteQr = liteDetails('QR');
 export const LiteWishbook = liteDetails('WISHBOOK');
 export const LiteBundle = liteDetails('BUNDLE');
+export const LiteInvitation = liteDetails('INVITATION');

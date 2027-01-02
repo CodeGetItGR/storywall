@@ -1,4 +1,5 @@
 import type { EventSessionResponseDto } from '@/lib/api/types';
+import { toDatetimeLocalValue } from '@/lib/datetime';
 
 // Chronological by start time; sessions without one go last. displayOrder only
 // breaks ties, since it records creation order rather than when things happen.
@@ -12,11 +13,13 @@ export function sortSessions(sessions: EventSessionResponseDto[]): EventSessionR
     });
 }
 
+// By the day on the viewer's clock, the one the times next to it are shown in. The server sends UTC, where a session
+// just after midnight in Greece is still on the day before.
 export function groupSessions(sessions: EventSessionResponseDto[]): Record<string, EventSessionResponseDto[]> {
     const grouped: Record<string, EventSessionResponseDto[]> = {};
 
     for (const session of sessions) {
-        const key = session.startAt ? session.startAt.slice(0, 10) : 'unscheduled';
+        const key = session.startAt ? toDatetimeLocalValue(session.startAt).slice(0, 10) : 'unscheduled';
         if (!grouped[key]) grouped[key] = [];
         grouped[key].push(session);
     }

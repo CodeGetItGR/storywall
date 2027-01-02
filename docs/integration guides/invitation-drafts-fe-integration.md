@@ -162,7 +162,7 @@ the photo first, or it answers 409 `5214`. Deleting the draft deletes its photos
 
 ## Publishing
 
-Guests open a published invitation at `invite.storywall.gr/<slug>`. What they see is a copy taken when
+Guests open a published invitation at `storywall.gr/save-my-date/i/<slug>`. What they see is a copy taken when
 the host published: the draft's document and its theme's design as they stood then. Later edits to the
 draft, or an admin changing the theme, reach guests only when the host publishes again.
 

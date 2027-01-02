@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     resolveServerEventDetail: vi.fn(),
     serverGet: vi.fn(),
     serverGetOrNull: vi.fn(),
+    fetchHostThemes: vi.fn(),
+    showsFeedEditor: vi.fn(),
     redirect: vi.fn(() => {
         throw new Error('NEXT_REDIRECT');
     }),
@@ -16,7 +18,12 @@ vi.mock('@/lib/auth/serverEventContext', () => ({
     resolveServerEventContext: mocks.resolveServerEventContext,
     resolveServerEventDetail: mocks.resolveServerEventDetail,
 }));
-vi.mock('@/lib/api/serverFetch', () => ({ serverGet: mocks.serverGet, serverGetOrNull: mocks.serverGetOrNull }));
+vi.mock('@/lib/api/serverFetch', () => ({
+    serverGet: mocks.serverGet,
+    serverGetOrNull: mocks.serverGetOrNull,
+}));
+vi.mock('@/lib/invitation/serverThemeCatalogue', () => ({ fetchHostThemes: mocks.fetchHostThemes }));
+vi.mock('@/lib/feedEditorRelease', () => ({ showsFeedEditor: mocks.showsFeedEditor }));
 vi.mock('@/i18n/serverLocale', () => ({ getServerLocale: async () => 'en' }));
 vi.mock('../PageClient', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
@@ -54,6 +61,7 @@ describe('ManagePage (server)', () => {
         mocks.resolveServerEventDetail.mockReset().mockResolvedValue(liveEvent);
         mocks.serverGet.mockReset().mockResolvedValue([]);
         mocks.serverGetOrNull.mockReset().mockResolvedValue(null);
+        mocks.showsFeedEditor.mockReset().mockReturnValue(false);
         mocks.redirect.mockClear();
     });
 
@@ -105,7 +113,6 @@ describe('ManagePage (server)', () => {
         expect(seededKeys(await visit())).toEqual([
             ['events', 'e1', 'usage'],
             ['events', 'e1', 'gift'],
-            ['events', 'e1', 'qr-links'],
         ]);
     });
 
@@ -196,11 +203,8 @@ describe('ManagePage (server)', () => {
 
         const element = await visit();
 
-        expect(mocks.serverGetOrNull).toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
         expect(seededKeys(element)).toEqual(
             expect.arrayContaining([
-                ['events', 'e1', 'gift-account'],
-                ['events', 'e1', 'qr-links'],
                 ['events', 'e1', 'media', 'summary'],
                 ['events', 'e1', 'wishbook', 'count'],
             ]),
@@ -224,9 +228,7 @@ describe('ManagePage (server)', () => {
 
         await visit({ tab: 'rsvp' });
 
-        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/qr-links', 'token-1');
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
     });
 
     it('leaves out the reads of modules the plan lacks', async () => {
@@ -234,7 +236,6 @@ describe('ManagePage (server)', () => {
 
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
         expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/wishbook/count', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
     });
 
     it("skips the journey's reads for a draft event", async () => {
@@ -242,8 +243,8 @@ describe('ManagePage (server)', () => {
 
         await visit();
 
-        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/qr-links', 'token-1');
-        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/gift-account', 'token-1');
+        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/media/summary', 'token-1');
+        expect(mocks.serverGet).not.toHaveBeenCalledWith('/api/events/e1/wishbook/count', 'token-1');
     });
 
     it("prefetches nothing when Spring can't return the event", async () => {
@@ -251,5 +252,19 @@ describe('ManagePage (server)', () => {
 
         expect(seededKeys(await visit())).toEqual([]);
         expect(mocks.serverGet).not.toHaveBeenCalled();
+    });
+
+    it("fetches nothing for the Overview's feed banner, which has no picture", async () => {
+        mocks.showsFeedEditor.mockReturnValue(true);
+        mocks.resolveServerEventDetail.mockResolvedValue({
+            ...liveEvent,
+            eventType: 'WEDDING',
+            modules: [...liveEvent.modules, { moduleKey: 'save_my_date', isAvailable: true, isEnabled: true }],
+        });
+
+        await visit();
+
+        expect(mocks.serverGetOrNull).not.toHaveBeenCalledWith('/api/events/e1/feed-layout', 'token-1');
+        expect(mocks.fetchHostThemes).not.toHaveBeenCalled();
     });
 });

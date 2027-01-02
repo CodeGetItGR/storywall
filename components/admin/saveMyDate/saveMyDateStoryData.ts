@@ -67,6 +67,7 @@ export const storyFontPairings: AdminFontPairingDto[] = [
 export function storyInvitationText(overrides: Partial<AdminInvitationTextDto> = {}): AdminInvitationTextDto {
     return {
         id: 'text-1',
+        kind: 'INVITATION',
         eventType: 'WEDDING',
         language: 'el',
         label: 'Επίσημο',
@@ -81,4 +82,5 @@ export const storyInvitationTexts: AdminInvitationTextDto[] = [
     storyInvitationText({ id: 'text-4', label: 'Απλό', body: 'Παντρευόμαστε!\nΘα χαρούμε να είστε εκεί.', sortOrder: 1 }),
     storyInvitationText({ id: 'text-2', language: 'en', label: 'Formal', body: 'Together with our families,\nwe invite you to our wedding.' }),
     storyInvitationText({ id: 'text-3', eventType: 'BAPTISM', label: 'Ζεστό', body: 'Ελάτε να γιορτάσουμε μαζί\nτη βάπτιση της μικρής μας.', sortOrder: 1 }),
+    storyInvitationText({ id: 'text-5', kind: 'PHOTO_PROMPT', label: 'Πίστα', body: 'Δείξτε μας την πίστα!', sortOrder: 0 }),
 ];

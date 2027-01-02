@@ -7,14 +7,14 @@ import messages from '@/messages/en.json';
 
 const VENDORS = { maxVendors: 5, allowedTypes: ['PLANNER', 'MUSIC'], accessDaysAfterEvent: 30, proStorageBytes: 5368709120 };
 
-function renderCell(config: Record<string, unknown>) {
+function renderCell(config: Record<string, unknown>, moduleKey = 'vendors', lockedOnKeys: string[] = []) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages}>
             <table>
                 <tbody>
                     <tr>
                         <PlanModuleGridCell
-                            cell={{ planId: 'p1', moduleKey: 'vendors', kind: 'included', config, seedConfig: {} }}
+                            cell={{ planId: 'p1', moduleKey, kind: 'included', config, seedConfig: {}, lockedOnKeys }}
                             failed={false}
                             onClickAction={vi.fn()}
                         />
@@ -44,5 +44,12 @@ describe('PlanModuleGridCell', () => {
         cleanup();
         renderCell({ ...VENDORS, allowedTypes: [] });
         expect(screen.getByText('None')).toBeInTheDocument();
+    });
+
+    it('says On for a setting that counts as on whatever is saved', () => {
+        const { container } = renderCell({ qrUploadEnabled: false }, 'gallery', ['qrUploadEnabled']);
+        expect(container).toHaveTextContent('Guest QR upload On');
+        cleanup();
+        expect(renderCell({ qrUploadEnabled: false }, 'gallery').container).toHaveTextContent('Guest QR upload Off');
     });
 });

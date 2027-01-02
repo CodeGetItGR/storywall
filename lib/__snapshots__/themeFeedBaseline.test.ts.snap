@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`baptism-1 > gives a filled feed the same look as before 1`] = `"b8e81d87731d9202"`;
+
+exports[`baptism-1 > gives a new feed the same look as before 1`] = `"ceed6f4f934d2007"`;
+
+exports[`baptism-2 > gives a filled feed the same look as before 1`] = `"3742259d9e086cfa"`;
+
+exports[`baptism-2 > gives a new feed the same look as before 1`] = `"8ab521a0199b66e5"`;
+
+exports[`baptism-3 > gives a filled feed the same look as before 1`] = `"c9cb0305645d1641"`;
+
+exports[`baptism-3 > gives a new feed the same look as before 1`] = `"8db768411e3046b5"`;
+
+exports[`wedding-1 > gives a filled feed the same look as before 1`] = `"2da04c642d7ae47b"`;
+
+exports[`wedding-1 > gives a new feed the same look as before 1`] = `"079426cc267f763e"`;
+
+exports[`wedding-2 > gives a filled feed the same look as before 1`] = `"44c303428522eca6"`;
+
+exports[`wedding-2 > gives a new feed the same look as before 1`] = `"0aa4f55de4ad56bb"`;
+
+exports[`wedding-3 > gives a filled feed the same look as before 1`] = `"05b1f12e445dd8bb"`;
+
+exports[`wedding-3 > gives a new feed the same look as before 1`] = `"ab82b25dbc25cd31"`;
+
+exports[`wedding-4 > gives a filled feed the same look as before 1`] = `"ccacb8fc779045f7"`;
+
+exports[`wedding-4 > gives a new feed the same look as before 1`] = `"4c2f651b741f461a"`;
+
+exports[`wedding-5 > gives a filled feed the same look as before 1`] = `"65c499a3378ba56a"`;
+
+exports[`wedding-5 > gives a new feed the same look as before 1`] = `"e06129ee0e901b58"`;
+
+exports[`wedding-white-roses > gives a filled feed the same look as before 1`] = `"f8b03080291dda52"`;
+
+exports[`wedding-white-roses > gives a new feed the same look as before 1`] = `"0a06680cc76c8e64"`;

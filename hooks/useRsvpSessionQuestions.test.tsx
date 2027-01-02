@@ -22,8 +22,14 @@ vi.mock('@/hooks/useEventSessions', () => ({
 }));
 
 const mutateAsync = vi.fn();
+let savedAnswers: { eventSessionId: string; isAttending: boolean }[] | undefined;
+const responsesFor = vi.fn();
 vi.mock('@/hooks/useRsvps', () => ({
     useCreateRsvpSessionResponse: () => ({ mutateAsync }),
+    useRsvpSessionResponses: (rsvpId: string | null) => {
+        responsesFor(rsvpId);
+        return { data: rsvpId ? savedAnswers : undefined };
+    },
 }));
 
 beforeEach(() => {
@@ -32,6 +38,8 @@ beforeEach(() => {
     sessionsIsPending = false;
     sessionsFetchStatus = 'idle';
     mutateAsync.mockReset().mockResolvedValue({});
+    savedAnswers = undefined;
+    responsesFor.mockReset();
 });
 
 describe('useRsvpSessionQuestions', () => {
@@ -62,6 +70,41 @@ describe('useRsvpSessionQuestions', () => {
         expect(mutateAsync).toHaveBeenCalledTimes(2);
         expect(mutateAsync).toHaveBeenCalledWith({ rsvpId: 'rsvp-1', eventSessionId: 'ceremony', isAttending: true });
         expect(mutateAsync).toHaveBeenCalledWith({ rsvpId: 'rsvp-1', eventSessionId: 'reception', isAttending: true });
+    });
+
+    it("starts with the guest's earlier answers, and a new answer replaces one", () => {
+        savedAnswers = [
+            { eventSessionId: 'ceremony', isAttending: true },
+            { eventSessionId: 'reception', isAttending: false },
+        ];
+
+        const { result } = renderHook(() => useRsvpSessionQuestions('e1', [], 'rsvp-1'));
+
+        expect(responsesFor).toHaveBeenCalledWith('rsvp-1');
+        expect(result.current.questions.map((q) => [q.id, q.answer])).toEqual([
+            ['ceremony', true],
+            ['reception', false],
+        ]);
+        expect(result.current.allAnswered).toBe(true);
+
+        act(() => result.current.onAnswer('reception', true));
+        expect(result.current.questions.map((q) => q.answer)).toEqual([true, true]);
+    });
+
+    it('leaves a session the guest never answered open', () => {
+        savedAnswers = [{ eventSessionId: 'ceremony', isAttending: true }];
+
+        const { result } = renderHook(() => useRsvpSessionQuestions('e1', [], 'rsvp-1'));
+
+        expect(result.current.questions.map((q) => q.answer)).toEqual([true, null]);
+        expect(result.current.allAnswered).toBe(false);
+    });
+
+    it('asks nothing for earlier answers without an RSVP', () => {
+        const { result } = renderHook(() => useRsvpSessionQuestions('e1', [], null));
+
+        expect(responsesFor).toHaveBeenCalledWith(null);
+        expect(result.current.questions.map((q) => q.answer)).toEqual([null, null]);
     });
 
     it('is not answered while the sessions list is still loading', () => {

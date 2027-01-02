@@ -29,7 +29,8 @@ const PLACEMENT_CLASS: Record<TourCardPlacement['kind'], string> = {
     beside: 'w-[min(350px,calc(100vw-28px))]',
 };
 
-// One step of the editor tour: where it is in the tour, what to do, and the buttons to move on.
+// One step of the editor tour: where it is in the tour, what to do, and the buttons to move on. A one-step tip has
+// no count and no Skip, only Done.
 export function EditorTourCard({
     cardRef,
     placement,
@@ -49,6 +50,7 @@ export function EditorTourCard({
     const titleId = useId();
     const bodyId = useId();
     const nextRef = useRef<HTMLButtonElement>(null);
+    const single = total === 1;
     const style: CSSProperties | undefined = placement.kind === 'beside' ? { left: placement.left, top: placement.top } : undefined;
 
     useEffect(() => {
@@ -69,9 +71,11 @@ export function EditorTourCard({
             )}
         >
             {/* Step */}
-            <p className="mb-2 text-[11px] text-[#8a8f98]">
-                {position} / {total}
-            </p>
+            {!single && (
+                <p className="mb-2 text-[11px] text-[#8a8f98]">
+                    {position} / {total}
+                </p>
+            )}
             <h2 id={titleId} className="mb-2 text-[17px] leading-tight font-bold">
                 {title}
             </h2>
@@ -82,9 +86,11 @@ export function EditorTourCard({
 
             {/* Actions */}
             <div className="mt-4 flex items-center gap-2">
-                <button type="button" onClick={onSkip} className="rounded-[9px] py-2 pr-2 text-xs text-[#777b82] hover:text-[#2f3136]">
-                    {t('tour.skip')}
-                </button>
+                {!single && (
+                    <button type="button" onClick={onSkip} className="rounded-[9px] py-2 pr-2 text-xs text-[#777b82] hover:text-[#2f3136]">
+                        {t('tour.skip')}
+                    </button>
+                )}
                 {!isFirst && (
                     <button
                         type="button"

@@ -83,6 +83,7 @@ export const ERROR_CODES = {
     ACCOUNT_PLANS_DISABLED: 5034,
     QR_LINK_NOT_FOUND: 2004,
     QR_LINK_NOT_AVAILABLE: 2005,
+    INQUIRY_PARTNER_UNAVAILABLE: 2006,
     INVITATION_EXHAUSTED: 5035,
     MEDIA_ARCHIVE_PART_NOT_FOUND: 3019,
     MEDIA_ARCHIVE_SELECTION_EMPTY: 3021,
@@ -200,12 +201,32 @@ export const ERROR_CODES = {
     WISH_EMPTY: 3132,
     EVENT_SCHEDULE_REQUIRED: 3133,
     EVENT_START_BEFORE_PURCHASE: 3134,
+    // Guest inquiries (KAN-20).
+    INQUIRY_DATE_OUT_OF_RANGE: 3135,
+    INQUIRY_CONTACT_REQUIRED: 3136,
+    INQUIRY_CONSENT_REQUIRED: 3137,
+    INQUIRY_DAILY_LIMIT_REACHED: 3138,
     CAMPAIGN_DISCOUNT_ADMIN_ONLY: 4040,
     WISHBOOK_EDIT_NOT_AUTHOR: 4041,
     CAMPAIGN_LINK_NAME_TAKEN: 5224,
     CAMPAIGN_LINK_MOVE_DISCOUNT: 5225,
     CAMPAIGN_CLOSED_FOR_LINKS: 5226,
     EMAIL_ALREADY_VERIFIED: 5227,
+    INQUIRY_ALREADY_SENT: 5230,
+    PLAN_TIER_NOT_SELLABLE: 5231,
+    PLAN_TIER_POSTS_REQUIRED: 5232,
+    FEED_LAYOUT_DRAFT_PHOTO_LIMIT: 5233,
+    UNPAID_EVENT_LIMIT_REACHED: 5234,
+    PRICE_TABLE_REFUSED: 5235,
+    PRICE_TABLE_STALE: 5236,
+    PLAN_TIER_IN_PRICE_TABLE: 5237,
+    EVENT_TYPE_HAS_PRICE_TABLE: 5238,
+    INVITATION_TRIAL_PUBLISHED: 5239,
+    INVITATION_TRIAL_LIMIT: 5240,
+    INVITATION_TRIALS_OFF: 5241,
+    INVITATION_TRIAL_UPLOADS_PAUSED: 5242,
+    INVITATION_TRIAL_PLAN_CHOSEN: 5243,
+    INVITATION_TRIAL_ACCEPTANCE_REQUIRED: 5244,
     BETA_FEEDBACK_DISABLED: 5100,
     MEMBER_ROLE_INVALID_REQUEST: 3040,
     MEMBER_ROLE_UNKNOWN: 3041,
@@ -236,7 +257,6 @@ export const ERROR_CODES = {
     PARTNER_BRANDING_NOTICE_OUTDATED: 5153,
     ADMIN_STORAGE_GRANT_BELOW_USAGE: 5154,
     MODULE_ALREADY_GRANTED: 5155,
-    MODULE_COPY_MODULE_UNSUPPORTED: 5156,
     EVENT_HOST_ALREADY_CO_HOST: 5157,
     EVENT_HOST_LAST_HOST: 5158,
     EVENT_HOST_ALREADY_PRIMARY: 5159,
@@ -364,6 +384,12 @@ export function getErrorCodeName(error: unknown): string | undefined {
     return (Object.keys(ERROR_CODES) as (keyof typeof ERROR_CODES)[]).find((name) => ERROR_CODES[name] === code);
 }
 
+// One value of an error's `details`.
+export function getErrorDetail(error: unknown, key: string): unknown {
+    const details = error instanceof ApiError ? error.problem?.details : undefined;
+    return typeof details === 'object' && details !== null ? (details as Record<string, unknown>)[key] : undefined;
+}
+
 export function getFieldErrors(error: unknown): Record<string, string> | undefined {
     if (error instanceof ApiError) {
         return error.problem?.errors;
@@ -401,7 +427,7 @@ export function getQuotaExceededDetails(error: unknown): QuotaExceededDetails | 
     return undefined;
 }
 
-// 3056/3057/5156 name the module copy field (and locale) the backend refused.
+// 3056/3057 name the module copy field (and locale) the backend refused.
 export function getModuleCopyErrorTarget(error: unknown): { field: string; locale?: string } | undefined {
     if (!(error instanceof ApiError)) return undefined;
     const details = error.problem?.details;
@@ -510,6 +536,13 @@ export async function ignoreConcurrentModification(request: Promise<void>): Prom
 export function getBusyRetryAfterSeconds(error: unknown): number | undefined {
     if (error instanceof ApiError && error.status === 503) return error.retryAfterSeconds;
     return undefined;
+}
+
+// The answer is final: it isn't there, or isn't this caller's. A 401, a 429 and a server error pass, so they aren't.
+const GONE_STATUSES: ReadonlySet<number> = new Set([400, 403, 404, 410]);
+
+export function isGoneError(error: unknown): boolean {
+    return error instanceof ApiError && GONE_STATUSES.has(error.status);
 }
 
 export function isRateLimitedError(error: unknown): boolean {

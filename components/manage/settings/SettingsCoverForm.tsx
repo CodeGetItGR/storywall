@@ -6,17 +6,21 @@ import { useRef } from 'react';
 
 import { ProtectedImage } from '@/components/common/ProtectedImage';
 import { SettingsSaveButton } from '@/components/manage/settings/SettingsSaveButton';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { useCoverPhotoForm } from '@/hooks/useCoverPhotoForm';
 import { useUploadAccept } from '@/hooks/useUploadAccept';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
+
+type SettingsCoverFormProps = { event: EventDetailResponseDto; canUpload: boolean; onSavedAction: () => void; writer?: EventWriter };
 
 // The cover photo editor: today's picker. A picked photo shows here and becomes the cover on save.
-export function SettingsCoverForm({ event, canUpload, onSavedAction }: { event: EventDetailResponseDto; canUpload: boolean; onSavedAction: () => void }) {
+export function SettingsCoverForm({ event, canUpload, onSavedAction, writer }: SettingsCoverFormProps) {
     const t = useTranslations('ManagePage.settings.coverPhoto');
     const tAlt = useTranslations('ImageAlt');
     const uploadAccept = useUploadAccept();
     const fileRef = useRef<HTMLInputElement>(null);
-    const form = useCoverPhotoForm({ event, canUpload, fileRef, onSaved: onSavedAction });
+    const form = useCoverPhotoForm({ event, canUpload, fileRef, onSaved: onSavedAction, writer });
 
     return (
         <form onSubmit={form.handleSubmit} className="flex flex-col gap-4">
@@ -60,9 +64,8 @@ export function SettingsCoverForm({ event, canUpload, onSavedAction }: { event: 
                     <span className="text-xs">{t('formats')}</span>
                 </button>
             )}
-            <input
+            <MediaFileInput
                 ref={fileRef}
-                type="file"
                 accept={uploadAccept.images}
                 className="sr-only"
                 onChange={form.handleFile}

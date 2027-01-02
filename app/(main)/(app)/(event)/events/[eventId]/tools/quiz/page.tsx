@@ -1,11 +1,11 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 
-import { QUIZ_POLLS_MODULE, quizPollsKeys } from '@/hooks/useQuizPolls';
 import { endpoints } from '@/lib/api/endpoints';
 import { serverGet, serverModuleReadable } from '@/lib/api/serverFetch';
 import type { QuizPollsViewDto } from '@/lib/api/types';
 import { prefetchAccessToken } from '@/lib/auth/serverEventContext';
 import { makeQueryClient } from '@/lib/queryClient';
+import { QUIZ_POLLS_MODULE, quizPollsKeys } from '@/lib/quizPolls';
 
 import QuizPollsPage from './PageClient';
 

@@ -24,14 +24,11 @@ type EditorWorkspaceOptions = {
     uploadedFonts?: InvitationFontDto[];
     status: SaveStatus;
     flush: () => Promise<boolean>;
-    // The host's preview shows what is stored, so it saves first. An admin's live theme
-    // waits for an explicit Save, so its preview shows the edits as they are.
-    previewSavesFirst: boolean;
 };
 
-// What every editor shows around the canvas, for a host's draft or an admin's theme:
+// What the editor shows around the canvas of a host's draft:
 // sections and their settings, the side panels, preview, undo and the unsaved-changes warning.
-export function useEditorWorkspace({ editor, eventType, source, events = NO_EVENT, uploadedFonts, status, flush, previewSavesFirst }: EditorWorkspaceOptions) {
+export function useEditorWorkspace({ editor, eventType, source, events = NO_EVENT, uploadedFonts, status, flush }: EditorWorkspaceOptions) {
     const sections = useSectionActions(editor.store, editor.document, eventType, 'host', events.event, events.samples ?? null);
     const sectionSettings = useEditorSectionSettings(editor.store, editor.document, source, sections.setActiveId, uploadedFonts, events);
     const [openPanel, setOpenPanel] = useState<EditorPanel | null>(null);
@@ -52,10 +49,8 @@ export function useEditorWorkspace({ editor, eventType, source, events = NO_EVEN
         [flush],
     );
 
-    const openPreview = useCallback(() => {
-        if (previewSavesFirst) void saveFirst(() => setIsPreviewOpen(true));
-        else setIsPreviewOpen(true);
-    }, [previewSavesFirst, saveFirst]);
+    // The preview shows what is stored, so it saves first.
+    const openPreview = useCallback(() => void saveFirst(() => setIsPreviewOpen(true)), [saveFirst]);
     const closePreview = useCallback(() => setIsPreviewOpen(false), []);
     const retrySave = useCallback(() => void flush(), [flush]);
     const closePanel = useCallback(() => setOpenPanel(null), []);

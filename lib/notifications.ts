@@ -2,6 +2,17 @@ import type { BillingNotificationType, NotificationCtaTarget, NotificationRespon
 import { EXTEND_COVERAGE_SECTION_ID } from '@/lib/billing';
 import { routes } from '@/lib/routes';
 
+// The inbox's query keys and page size. Here, not in the hook, so a server page can seed them.
+export const notificationKeys = {
+    all: ['notifications'] as const,
+    detail: (id: string) => ['notifications', id] as const,
+    unreadCount: ['notifications', 'unread-count'] as const,
+};
+export const NOTIFICATIONS_PAGE_SIZE = 30;
+
+export const NOTIFICATION_FILTERS = ['all', 'billing', 'activity'] as const;
+export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
+
 // ctaTarget is a closed, growable set (notification-cta-target-fe-integration.md) — an
 // unrecognized target hides the CTA rather than crashing or navigating nowhere.
 // The plan targets open the billing tab directly: /settings/plan only redirects there, for older links.
@@ -44,6 +55,12 @@ export function notificationCopyType(notification: NotificationResponseDto): str
 
 export function isBillingNotification(notification: NotificationResponseDto): boolean {
     return notification.category === 'BILLING' || BILLING_TYPES.includes(notification.type);
+}
+
+export function filterNotifications(notifications: NotificationResponseDto[], filter: NotificationFilter): NotificationResponseDto[] {
+    if (filter === 'billing') return notifications.filter(isBillingNotification);
+    if (filter === 'activity') return notifications.filter((notification) => !isBillingNotification(notification));
+    return notifications;
 }
 
 export function isBillingNotificationType(type: string): type is BillingNotificationType {

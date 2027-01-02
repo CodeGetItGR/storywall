@@ -10,9 +10,11 @@ import { useAppConfig } from '@/hooks/useAppConfig';
 import { useContentAccess } from '@/hooks/useContentAccess';
 import { useGalleryAlbum } from '@/hooks/useGalleryAlbum';
 import { useGallerySelection } from '@/hooks/useGallerySelection';
+import { useGalleryUploadNotices } from '@/hooks/useGalleryUploadNotices';
 import { useInfiniteScrollSentinel } from '@/hooks/useInfiniteScrollSentinel';
 import { useDeleteMedia, useEventMedia, useOriginalMedia, useUploadMediaBatch } from '@/hooks/useMedia';
 import { useSlowUpload } from '@/hooks/useSlowUpload';
+import { useUploadFrame } from '@/hooks/useUploadFrame';
 import { useMyVendorRole } from '@/hooks/useVendors';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
@@ -21,6 +23,7 @@ import { canReportContent } from '@/lib/contentPermissions';
 import { downloadBlob } from '@/lib/download';
 import { isEventDeleted, isEventWritable, readableModuleKeys } from '@/lib/eventLifecycle';
 import { formatBytes } from '@/lib/format';
+import { pickGalleryFiles } from '@/lib/galleryUpload';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { isGalleryOpenToGuests } from '@/lib/qrLinks';
 import { getUploadLimits } from '@/lib/uploadLimits';
@@ -46,8 +49,8 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     const [isDownloadingSelection, setIsDownloadingSelection] = useState(false);
     const [archiveDownloadOpen, setArchiveDownloadOpen] = useState(false);
     const [memberArchiveOpen, setMemberArchiveOpen] = useState(false);
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deleteMediaId, setDeleteMediaId] = useState<string | null>(null);
+    const [deleteFailure, setDeleteFailure] = useState<{ mediaId: string; message: string } | null>(null);
     const pendingAdvanceIndexRef = useRef<number | null>(null);
 
     const { album: requestedAlbum, setAlbum } = useGalleryAlbum();
@@ -91,6 +94,22 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     );
 
     const { filesPerRequest: maxFiles, imageBytes: maxImageBytes, videoBytes: maxVideoBytes } = getUploadLimits(appConfig?.media);
+    const uploadLimits = useMemo(() => ({ maxFiles, maxImageBytes, maxVideoBytes }), [maxFiles, maxImageBytes, maxVideoBytes]);
+    const notices = useGalleryUploadNotices(uploadLimits);
+    const { control: uploadFrameControl, prepare: prepareFrame } = useUploadFrame(
+        activeEvent && eventId
+            ? {
+                  eventId,
+                  frame: activeEvent.uploadFrame,
+                  title: activeEvent.title,
+                  startAt: activeEvent.schedule.startAt,
+                  timezone: activeEvent.schedule.timezone,
+              }
+            : null,
+    );
+    const [isFraming, setIsFraming] = useState(false);
+    // Set at once, so a second Upload can't start while one is under way (state would be a render late).
+    const uploadInFlight = useRef(false);
     // Every event keeps photo originals; videos are never re-encoded, so they have no separate original.
     // Pro items have no full-quality download yet (phase 2).
     const canDownloadOriginal = isHost && selectedMedia !== null && selectedMedia.mediaType !== 'VIDEO' && selectedMedia.collection !== 'PRO';
@@ -117,11 +136,15 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
             isAuthor: isUploader,
             targetTypeReportable: Boolean(appConfig?.reportTargetTypes?.includes('MEDIA')),
         });
-    // The dialog belongs to the item it was opened for: if the selection moves, the item leaves the list
-    // or reporting stops being allowed, it is closed and stays closed.
+    // Each dialog belongs to the item it was opened for: if the selection moves, the item leaves the list
+    // or the action stops being allowed, it is closed and stays closed.
     const reportOpen = reportMediaId !== null && reportMediaId === selectedMedia?.id && canReportMedia;
     // Forget a dialog that can no longer show, so it doesn't come back when its item or permission does.
     if (reportMediaId !== null && !reportOpen) setReportMediaId(null);
+    const confirmDeleteOpen = deleteMediaId !== null && deleteMediaId === selectedMedia?.id && canDeleteMedia;
+    if (deleteMediaId !== null && !confirmDeleteOpen) setDeleteMediaId(null);
+    // A delete can fail after its question closed: the next photo's question doesn't show it.
+    const deleteError = deleteFailure !== null && deleteFailure.mediaId === deleteMediaId ? deleteFailure.message : null;
     // Only the guest album downloads as a selection; print picks also select in the Pro album.
     const canDownloadSelected =
         canDownloadSelection &&
@@ -137,22 +160,12 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
 
     const handleFilesChange = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
-            setUploadNotice(null);
-            const picked = Array.from(event.target.files ?? []);
-            const isTooLarge = (file: File) =>
-                (file.type.startsWith('image/') && file.size > maxImageBytes) || (file.type.startsWith('video/') && file.size > maxVideoBytes);
-            const files = picked
-                .filter((file) => (file.type.startsWith('image/') || file.type.startsWith('video/')) && !isTooLarge(file))
-                .slice(0, maxFiles);
+            const { files, notice } = pickGalleryFiles(Array.from(event.target.files ?? []), uploadLimits);
             setSelectedFiles(files);
-            if (picked.some(isTooLarge)) {
-                setUploadNotice(t('filesTooLarge', { imageSize: formatBytes(maxImageBytes), videoSize: formatBytes(maxVideoBytes) }));
-            } else if (files.length < picked.length) {
-                setUploadNotice(t('selectionLimited', { count: maxFiles }));
-            }
+            setUploadNotice(notices.picked(notice));
             event.target.value = '';
         },
-        [maxFiles, maxImageBytes, maxVideoBytes, t],
+        [notices, uploadLimits],
     );
 
     const handleClearSelection = useCallback(() => {
@@ -161,35 +174,40 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     }, []);
 
     const handleUpload = useCallback(async () => {
+        if (uploadInFlight.current) return;
         if (!eventId || !activeMember || selectedFiles.length === 0 || !canUpload) return;
 
-        setUploadNotice(null);
-        let result;
+        uploadInFlight.current = true;
         try {
-            result = await uploadMediaBatch.mutateAsync({
-                eventId,
-                files: selectedFiles,
-                onBusy: setIsUploadBusy,
-            });
-        } catch (error) {
-            setUploadNotice(toErrorMessage(error, t('uploadFailed')));
-            return;
-        }
+            setUploadNotice(null);
+            let prepared: { files: File[]; notice: string | null } = { files: selectedFiles, notice: null };
+            // Only an event with a frame goes through the framing step.
+            if (uploadFrameControl) {
+                setIsFraming(true);
+                try {
+                    prepared = await prepareFrame(selectedFiles);
+                } finally {
+                    setIsFraming(false);
+                }
+            }
+            let result;
+            try {
+                result = await uploadMediaBatch.mutateAsync({
+                    eventId,
+                    files: prepared.files,
+                    onBusy: setIsUploadBusy,
+                });
+            } catch (error) {
+                setUploadNotice(notices.failed(error));
+                return;
+            }
 
-        setSelectedFiles([]);
-        setUploadNotice(
-            result.failed.length > 0
-                ? result.failed
-                      .map((failure) => {
-                          const errorKey = `uploadErrors.${failure.errorCode}`;
-                          return t.has(errorKey)
-                              ? t(errorKey, { count: maxFiles, filename: failure.filename })
-                              : t('uploadFailedItem', { filename: failure.filename });
-                      })
-                      .join(' ')
-                : t('uploadComplete', { count: result.created.length, failed: 0 }),
-        );
-    }, [activeMember, canUpload, eventId, maxFiles, selectedFiles, t, toErrorMessage, uploadMediaBatch]);
+            setSelectedFiles([]);
+            setUploadNotice([prepared.notice, notices.uploaded(result)].filter(Boolean).join(' '));
+        } finally {
+            uploadInFlight.current = false;
+        }
+    }, [activeMember, canUpload, eventId, notices, prepareFrame, selectedFiles, uploadFrameControl, uploadMediaBatch]);
 
     const downloadOriginal = useCallback(async () => {
         if (!selectedMedia) return;
@@ -224,10 +242,12 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     }, [canDownloadSelected, eventId, gallerySelection, t, toErrorMessage]);
 
     const requestDeleteMedia = useCallback(() => {
-        if (!canDeleteMedia) return;
-        setDeleteError(null);
-        setConfirmDeleteOpen(true);
-    }, [canDeleteMedia]);
+        if (!selectedMedia || !canDeleteMedia) return;
+        // As for a report: a page still loading for a pending Next must not move the selection under the question.
+        pendingAdvanceIndexRef.current = null;
+        setDeleteFailure(null);
+        setDeleteMediaId(selectedMedia.id);
+    }, [canDeleteMedia, selectedMedia]);
 
     const openReport = useCallback(() => {
         if (!selectedMedia) return;
@@ -241,19 +261,21 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
     }, []);
 
     const closeDeleteConfirm = useCallback(() => {
-        setConfirmDeleteOpen(false);
+        setDeleteMediaId(null);
     }, []);
 
     const confirmDeleteMedia = useCallback(async () => {
-        if (!selectedMedia) return;
+        if (!deleteMediaId) return;
+        // Only this photo and its question close: a slow delete can end with another photo on screen.
+        const unlessMoved = (current: string | null) => (current === deleteMediaId ? null : current);
         try {
-            await deleteMedia.mutateAsync(selectedMedia.id);
-            setConfirmDeleteOpen(false);
-            setSelectedMediaId(null);
+            await deleteMedia.mutateAsync(deleteMediaId);
+            setDeleteMediaId(unlessMoved);
+            setSelectedMediaId(unlessMoved);
         } catch (error) {
-            setDeleteError(toErrorMessage(error, t('deleteMediaFailed')));
+            setDeleteFailure({ mediaId: deleteMediaId, message: toErrorMessage(error, t('deleteMediaFailed')) });
         }
-    }, [deleteMedia, selectedMedia, t, toErrorMessage]);
+    }, [deleteMedia, deleteMediaId, t, toErrorMessage]);
 
     const selectedMediaIndex = useMemo(() => (selectedMedia ? media.findIndex((item) => item.id === selectedMedia.id) : -1), [media, selectedMedia]);
     const hasPreviousMedia = selectedMediaIndex > 0;
@@ -365,6 +387,7 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
         setSelectedMediaId(null);
         setOriginalError(null);
         setReportMediaId(null);
+        setDeleteMediaId(null);
     }, []);
 
     useEffect(() => {
@@ -394,7 +417,7 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
         canDownloadSelection,
         selectedFiles,
         selectedSize,
-        uploadNotice: isUploadBusy ? t('uploadBusy') : isSlowUpload ? t('uploadSlow') : uploadNotice,
+        uploadNotice: isUploadBusy ? notices.busy : isSlowUpload ? notices.slow : uploadNotice,
         selectedMedia,
         originalError,
         selectionDownloadError,
@@ -414,6 +437,8 @@ export function useGalleryScreen({ printAvailable = false }: { printAvailable?: 
         showNextMedia,
         gallerySelection,
         uploadMediaBatch,
+        isUploading: uploadMediaBatch.isPending || isFraming,
+        uploadFrame: uploadFrameControl,
         originalMedia,
         canDownloadOriginal,
         canDownloadSelected,

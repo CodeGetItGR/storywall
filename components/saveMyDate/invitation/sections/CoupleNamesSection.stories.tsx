@@ -24,8 +24,9 @@ export const OneName: Story = {
     args: { section: storySection('coupleNames', { partnerBName: '' }) },
 };
 
+// What the host sees in the editor: the headings and the grey hints. Guests see nothing of it (KAN-294).
 export const Empty: Story = {
-    args: { section: storySection('coupleNames', { partnerAName: '', partnerBName: '' }) },
+    args: { hostEventType: 'WEDDING', section: storySection('coupleNames', { partnerAName: '', partnerBName: '' }) },
 };
 
 export const OnDarkBackground: Story = {

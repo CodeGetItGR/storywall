@@ -2,11 +2,13 @@
 
 import { useLocale } from 'next-intl';
 
-import { HE_OR_SHE_MODULE, useHeOrShe, useHeOrSheResults } from '@/hooks/useHeOrShe';
+import { useHeOrShe, useHeOrSheResults } from '@/hooks/useHeOrShe';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useModuleReadable } from '@/hooks/useModuleReadable';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
 import { formatDate } from '@/lib/datetime';
+import { eventCapabilities } from '@/lib/eventCapabilities';
+import { HE_OR_SHE_MODULE } from '@/lib/heOrShe';
 import { routes } from '@/lib/routes';
 import { useActiveEvent, useIsHost } from '@/providers/EventProvider';
 
@@ -30,6 +32,7 @@ export function useHeOrShePage() {
     return {
         eventId,
         isHost,
+        asksQuestions: eventCapabilities(event)?.takesGuests !== false,
         // Only once the event is known: before that, readability isn't decided yet.
         unavailable: Boolean(event) && !readable,
         view,

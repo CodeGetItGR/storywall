@@ -3,6 +3,12 @@ import type { CSSProperties } from 'react';
 import type { EventDetailResponseDto, EventThemeFontDto } from '@/lib/api/types';
 import { isEventDeleted, isEventEnded } from '@/lib/eventLifecycle';
 
+// Here, not in the hook, so a server page can seed them.
+export const eventThemeKeys = {
+    presets: (eventId: string) => ['events', eventId, 'theme-presets'] as const,
+    presetsForType: (eventType: string) => ['theme-presets', eventType] as const,
+};
+
 // The only colour shape the backend stores for a theme (normalised upper-case there).
 export const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
@@ -46,7 +52,14 @@ export function themeFontFaceCss(font: EventThemeFontDto | null | undefined): st
     return `@font-face{font-family:"theme-${font.key}";src:url("${font.url}") format("woff2");font-display:swap;}`;
 }
 
-export type EventThemeExtras = { titleColor?: string | null; headingFont?: EventThemeFontDto | null };
+export type EventThemeExtras = {
+    titleColor?: string | null;
+    headingFont?: EventThemeFontDto | null;
+    // The post cards' own colour (the feed's Save my date theme, spec P1). Without one they take the page colour.
+    cardColor?: string | null;
+    // The page is too dark for ink (KAN-278): the pills on it follow the cards' tone instead.
+    toned?: boolean;
+};
 
 // The theme as CSS custom properties: --event-bg for `bg-event` surfaces, the same colour for post
 // cards (--event-card-bg) with a darker shade of it as their divider (--event-card-line), the muted
@@ -56,13 +69,15 @@ export type EventThemeExtras = { titleColor?: string | null; headingFont?: Event
 // Undefined keeps the default look: no theme, or a value that isn't #RRGGBB.
 export function eventThemeStyle(backgroundColor: string | null | undefined, extras: EventThemeExtras = {}): CSSProperties | undefined {
     if (!backgroundColor || !isHexColor(backgroundColor)) return undefined;
+    const card = extras.cardColor && isHexColor(extras.cardColor) ? extras.cardColor : backgroundColor;
     const style: Record<string, string> = {
         '--event-bg': backgroundColor,
-        '--event-card-bg': backgroundColor,
-        '--event-card-line': `color-mix(in oklab, ${backgroundColor} 85%, #000000)`,
-        '--surface-muted': `color-mix(in oklab, ${backgroundColor} 15%, #ffffff)`,
+        '--event-card-bg': card,
+        '--event-card-line': `color-mix(in oklab, ${card} 85%, #000000)`,
+        '--surface-muted': `color-mix(in oklab, ${extras.toned ? card : backgroundColor} 15%, #ffffff)`,
         '--orangish': '#ffffff',
     };
+    if (extras.toned) style['--event-muted'] = card;
     if (extras.titleColor && isHexColor(extras.titleColor)) style['--event-title'] = extras.titleColor;
     if (usableFont(extras.headingFont)) style['--event-heading-font'] = themeFontFamily(extras.headingFont);
     return style as CSSProperties;

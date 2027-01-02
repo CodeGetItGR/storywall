@@ -6,6 +6,7 @@ import type { ChangeEvent } from 'react';
 
 import { MediaThumbnail } from '@/components/common/MediaThumbnail';
 import { Button } from '@/components/ui/button';
+import { useMediaAlt } from '@/hooks/useMediaAlt';
 import type { PrintItemPatch, PrintListItemDto, PrintSizeDto } from '@/lib/api/types';
 import { formatMoney } from '@/lib/billing';
 import { PRINT_COPIES_MAX } from '@/lib/printPicks';
@@ -26,6 +27,7 @@ export function PrintRow({
 }) {
     const t = useTranslations('GalleryPage.print');
     const locale = useLocale();
+    const mediaAlt = useMediaAlt();
     const { media } = item;
     // A size the photographer no longer offers (or none) shows a placeholder, so every real size can be chosen.
     const sizeValue = sizes.some((size) => size.id === item.sizeId) ? (item.sizeId ?? '') : '';
@@ -53,7 +55,7 @@ export function PrintRow({
                         mediaType={media.mediaType}
                         status={media.status}
                         thumbnailUrl={media.thumbnailUrl}
-                        alt={media.originalFilename}
+                        alt={mediaAlt(media)}
                         fill
                         sizes="56px"
                         className="object-cover"

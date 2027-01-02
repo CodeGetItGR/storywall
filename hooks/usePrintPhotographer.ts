@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 
-import { printListKeys } from '@/hooks/usePrintLists';
 import type { PrintPhotographerDto } from '@/lib/api/types';
+import { printListKeys } from '@/lib/printPicks';
 
 // Whose list the gallery shows: the first photographer unless the caller switched.
 // A photographer who left falls back to the first.

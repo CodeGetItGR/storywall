@@ -3,7 +3,7 @@ import { type ChangeEvent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useInvitationTextDrawer } from '@/hooks/useInvitationTextDrawer';
-import type { AdminInvitationTextDto } from '@/lib/adminInvitationTexts';
+import type { AdminInvitationTextDto, InvitationTextKind } from '@/lib/adminInvitationTexts';
 import { ApiError } from '@/lib/api/client';
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
@@ -19,7 +19,7 @@ const EVENT_TYPES = [
     { key: 'BAPTISM', label: 'Baptism' },
 ];
 
-const TEXT: AdminInvitationTextDto = { id: 't1', eventType: 'BAPTISM', language: 'el', label: 'Formal', body: 'Line one\nLine two', sortOrder: 0 };
+const TEXT: AdminInvitationTextDto = { id: 't1', kind: 'INVITATION', eventType: 'BAPTISM', language: 'el', label: 'Formal', body: 'Line one\nLine two', sortOrder: 0 };
 
 function field(name: string, value: string) {
     return { currentTarget: { name, value } } as unknown as ChangeEvent<HTMLInputElement>;
@@ -29,8 +29,8 @@ function submitEvent() {
     return { preventDefault: vi.fn() } as unknown as React.SubmitEvent<HTMLFormElement>;
 }
 
-function renderDrawer(text: AdminInvitationTextDto | null, onDoneAction = vi.fn(), texts = [TEXT]) {
-    return renderHook(() => useInvitationTextDrawer({ text, texts, eventTypes: EVENT_TYPES, onDoneAction }));
+function renderDrawer(text: AdminInvitationTextDto | null, onDoneAction = vi.fn(), texts = [TEXT], kind: InvitationTextKind = 'INVITATION') {
+    return renderHook(() => useInvitationTextDrawer({ text, texts, kind, eventTypes: EVENT_TYPES, onDoneAction }));
 }
 
 beforeEach(() => {
@@ -58,8 +58,24 @@ describe('useInvitationTextDrawer', () => {
         act(() => result.current.handleLanguageChange('en'));
         await act(() => result.current.handleSubmit(submitEvent()));
 
-        expect(mocks.create).toHaveBeenCalledWith({ eventType: 'WEDDING', language: 'en', label: 'Formal', body: 'Line one\nLine two', sortOrder: 0 });
+        expect(mocks.create).toHaveBeenCalledWith({ kind: 'INVITATION', eventType: 'WEDDING', language: 'en', label: 'Formal', body: 'Line one\nLine two', sortOrder: 0 });
         expect(onDoneAction).toHaveBeenCalledOnce();
+    });
+
+    it('creates a text on the kind the list shows (KAN-344)', async () => {
+        mocks.create.mockResolvedValue(TEXT);
+        const { result } = renderDrawer(null, vi.fn(), [TEXT], 'PHOTO_PROMPT');
+        act(() => result.current.handleFieldChange(field('label', 'Ice breaker')));
+        act(() => result.current.handleFieldChange(field('body', 'Show us the dance floor')));
+        await act(() => result.current.handleSubmit(submitEvent()));
+        expect(mocks.create).toHaveBeenCalledWith({
+            kind: 'PHOTO_PROMPT',
+            eventType: 'WEDDING',
+            language: 'el',
+            label: 'Ice breaker',
+            body: 'Show us the dance floor',
+            sortOrder: 0,
+        });
     });
 
     it('sends only what changed on an existing text, and puts a moved text last in its new group', async () => {

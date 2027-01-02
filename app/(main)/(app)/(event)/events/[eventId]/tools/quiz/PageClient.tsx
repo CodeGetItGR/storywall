@@ -49,6 +49,7 @@ export default function QuizPollsPage() {
                     memberId={page.memberId}
                     sides={page.sides}
                     defaultSides={page.defaultSides}
+                    canAskSides={page.canAskSides}
                     closesOn={page.closesOn}
                 />
             ) : page.view.isError ? (

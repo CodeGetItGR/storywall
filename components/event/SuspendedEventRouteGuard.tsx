@@ -1,11 +1,21 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { SuspendedEventBilling } from '@/components/event/SuspendedEventBilling';
 import { SuspendedEventView } from '@/components/event/SuspendedEventView';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { useActiveEvent, useRouteEventId } from '@/providers/EventProvider';
+
+function BillingLoading() {
+    return <LoadingState size="md" className="py-24" />;
+}
+
+// It brings the whole billing tab, and this guard sits on every event page: load it only when it's shown.
+const SuspendedEventBilling = dynamic(() => import('@/components/event/SuspendedEventBilling').then((module) => module.SuspendedEventBilling), {
+    loading: BillingLoading,
+});
 
 // ?view=billing on any event URL: the primary host's billing-and-withdrawal mode of the suspended view.
 const SUSPENDED_BILLING_VIEW = 'billing';

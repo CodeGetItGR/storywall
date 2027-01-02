@@ -19,7 +19,7 @@ type Editor = ReturnType<typeof useQuizPollsQuestionEditor>;
 const KINDS: QuizQuestionKind[] = ['QUIZ', 'POLL'];
 
 /** One question, created or edited in a focused modal. Delete lives here, behind a confirmation. */
-export function QuestionEditorModal({ editor, sides }: { editor: Editor; sides: SideLabels }) {
+export function QuestionEditorModal({ editor, sides, canAskSides }: { editor: Editor; sides: SideLabels; canAskSides: boolean }) {
     const t = useTranslations('QuizPollsPage.host');
     const tPage = useTranslations('QuizPollsPage');
     const toErrorMessage = useApiErrorMessage();
@@ -98,7 +98,7 @@ export function QuestionEditorModal({ editor, sides }: { editor: Editor; sides: 
                             {t('type')}
                         </label>
                         <select id={`${id}-type`} value={draft.answerType} onChange={changeType} disabled={!editor.isNew} className={fieldClass}>
-                            {typesFor(draft.kind).map((type) => (
+                            {typesFor(draft.kind, canAskSides || !editor.isNew).map((type) => (
                                 <option key={type} value={type}>
                                     {t(`types.${type}`, sides)}
                                 </option>

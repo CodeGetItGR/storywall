@@ -4,15 +4,16 @@ import { CalendarClock, Loader2, LockKeyhole } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { IncidentPausedNote } from '@/components/incident/IncidentPausedNote';
+import { usePublishedHeight } from '@/hooks/usePublishedHeight';
 import { INCIDENT_MODE } from '@/lib/incident';
 
 const ACTION_CLASS =
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-center text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 lg:w-full';
 
 /**
- * The draft's total and its one next step. Sticks above the tab bar on mobile so
- * the action and anything blocking it stay in view; sits at the foot of the
- * checkout card on desktop.
+ * The draft's total and its one next step. The only bar on a draft's page: sticks to
+ * the bottom edge on phones and tablets so the action and anything blocking it stay
+ * in view; sits at the foot of the checkout card on desktop.
  */
 export function DraftPayBar({
     totalLabel,
@@ -45,13 +46,17 @@ export function DraftPayBar({
     const t = useTranslations('ManagePage');
     const tCommon = useTranslations('Common');
     const tCreate = useTranslations('CreateEventPage');
+    // The floating "report a problem" button sits just above the bar.
+    const heightRef = usePublishedHeight('--draft-pay-bar-h');
 
     return (
-        // The app shell's scroller keeps --tab-bar-h of bottom padding, which sticky
-        // offsets count from; pull back over it so the bar rests on the 4rem tab bar,
-        // and pull the page end in by the same amount so it still does at the bottom.
-        // Tablets have no tab bar, so the bar rests on the bottom edge until lg puts it inline.
-        <div className="sticky bottom-[calc(4rem-var(--tab-bar-h))] z-30 -mx-4 mb-[calc(4rem-var(--tab-bar-h))] border-t border-primary/20 bg-primary-light/90 px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(18,20,28,0.35)] backdrop-blur md:bottom-0 md:mb-0 lg:static lg:mx-0 lg:mt-4 lg:mb-0 lg:border-border/70 lg:bg-transparent lg:px-0 lg:pt-4 lg:pb-0 lg:shadow-none lg:backdrop-blur-none">
+        // Its own padding grows by the phone's home indicator, so the button stays clear of it. The room above it
+        // is for the "report a problem" button, which would otherwise end up over the last consent box.
+        <div
+            ref={heightRef}
+            data-draft-pay-bar
+            className="sticky bottom-0 z-30 -mx-4 border-t border-primary/20 bg-primary-light/90 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_20px_-16px_rgba(18,20,28,0.35)] backdrop-blur max-lg:in-[body:has([data-report-problem])]:mt-16 lg:static lg:mx-0 lg:mt-4 lg:border-border/70 lg:bg-transparent lg:px-0 lg:pt-4 lg:pb-0 lg:shadow-none lg:backdrop-blur-none"
+        >
             {/* Error */}
             {error && (
                 <p role="alert" className="mb-2 text-sm text-rose-600">

@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
 
 import { ThemeFontFace } from '@/components/event/ThemeFontFace';
 import { ThemePresetOption } from '@/components/manage/ThemePresetOption';
@@ -20,6 +20,13 @@ export type ThemeRadioOption = {
     illustrationUrl: string | null;
     titleColor: string | null;
     headingFont: EventThemeFontDto | null;
+    // A Save my date theme's title font, as its design names it; the card's title uses it.
+    titleFontFamily?: string | null;
+    // A Save my date theme: its picture sits on one light neutral, not on the theme's own colour.
+    neutralSwatch?: boolean;
+    // Needs the save_my_date module; lockedLabel says so.
+    locked?: boolean;
+    lockedLabel?: string;
     selected: boolean;
 };
 
@@ -31,7 +38,9 @@ export function ThemePresetRadioGroup({
     disabled,
     savingPresetId,
     size = 'default',
+    onDark = false,
     previewTitle,
+    below,
     onSelectAction,
 }: {
     options: ThemeRadioOption[];
@@ -41,8 +50,12 @@ export function ThemePresetRadioGroup({
     savingPresetId?: string | null;
     // `large`: two cards per row with tight gaps and bigger art, for the narrow event-creation column.
     size?: 'default' | 'large';
+    // White cards, for a dark surface (the feed's Theme sheet): the titles keep their own colours.
+    onDark?: boolean;
     // The event's title, previewed in each theme's font with the theme name below it.
     previewTitle?: string;
+    // Drawn under each card, outside the radio (the arrow keys pass over it): the wizard's Preview button.
+    below?: (option: ThemeRadioOption) => ReactNode;
     onSelectAction: (presetId: string | null) => void;
 }) {
     // The option last focused; the tab stop follows it.
@@ -84,26 +97,38 @@ export function ThemePresetRadioGroup({
             {fonts.map((font) => (
                 <ThemeFontFace key={font.key} font={font} />
             ))}
-            {options.map((option) => (
-                <ThemePresetOption
-                    key={option.id}
-                    optionId={option.id}
-                    presetId={option.presetId}
-                    label={option.label}
-                    backgroundColor={option.backgroundColor}
-                    illustrationUrl={option.illustrationUrl}
-                    titleColor={option.titleColor}
-                    headingFont={option.headingFont}
-                    selected={option.selected}
-                    saving={option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId}
-                    disabled={disabled}
-                    tabbable={option.id === tabbableId}
-                    size={size}
-                    previewTitle={previewTitle}
-                    onSelectAction={onSelectAction}
-                    onFocusAction={setFocusedId}
-                />
-            ))}
+            {options.map((option) => {
+                const optionProps = {
+                    optionId: option.id,
+                    presetId: option.presetId,
+                    label: option.label,
+                    backgroundColor: option.backgroundColor,
+                    illustrationUrl: option.illustrationUrl,
+                    titleColor: option.titleColor,
+                    headingFont: option.headingFont,
+                    titleFontFamily: option.titleFontFamily ?? null,
+                    neutralSwatch: option.neutralSwatch ?? false,
+                    locked: option.locked ?? false,
+                    lockedLabel: option.lockedLabel,
+                    selected: option.selected,
+                    saving: option.presetId !== undefined && savingPresetId !== undefined && savingPresetId === option.presetId,
+                    disabled,
+                    tabbable: option.id === tabbableId,
+                    size,
+                    onDark,
+                    previewTitle,
+                    onSelectAction,
+                    onFocusAction: setFocusedId,
+                };
+                if (!below) return <ThemePresetOption key={option.id} {...optionProps} />;
+                return (
+                    <div key={option.id} className="flex flex-col gap-2">
+                        <ThemePresetOption {...optionProps} />
+                        {/* Under the card */}
+                        {below(option)}
+                    </div>
+                );
+            })}
         </div>
     );
 }

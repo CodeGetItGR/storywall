@@ -15,14 +15,22 @@ interface AdminDrawerProps {
     closeLabel: string;
     footer?: ReactNode;
     children: ReactNode;
-    /** `modal` centers a large surface on desktop (full screen on phones) for editors too dense for a side panel. */
-    size?: 'default' | 'wide' | 'modal';
+    /**
+     * `split` has room for fields next to what they do. `modal` centers a large surface on desktop (full screen on
+     * phones) for editors too dense for a side panel.
+     */
+    size?: 'default' | 'wide' | 'split' | 'modal';
     /**
      * While true (e.g. a save in flight), ×, Esc and the overlay don't close the drawer, and the × is
      * hidden. Checked before requestClose, which would otherwise drop the drawer's history entry and
      * leave it open but unregistered. Back still closes it: owners must cope with an unmount mid-save.
      */
     closeDisabled?: boolean;
+    /**
+     * Asked when ×, Esc or the overlay would close the drawer. False keeps it open, so the owner can ask
+     * before typed changes are lost. Back still closes it.
+     */
+    canClose?: () => boolean;
     /**
      * Called once the drawer has finished closing, after its slide-out animation. Owners use it to drop
      * state that must not outlive the drawer, while the animation still plays with that state on screen.
@@ -33,6 +41,8 @@ interface AdminDrawerProps {
     /** False when the owner keeps the drawer in the URL (a hash route) and so owns its Back step. */
     dismissOnBack?: boolean;
 }
+
+const WIDTHS = { default: 'w-[min(440px,100vw)]', wide: 'w-[min(680px,100vw)]', split: 'w-[min(960px,100vw)]' };
 
 const DrawerFooterSlotContext = createContext<HTMLDivElement | null>(null);
 
@@ -58,6 +68,7 @@ export function AdminDrawer({
     children,
     size = 'default',
     closeDisabled = false,
+    canClose,
     onClosed,
     onKeyDown,
     dismissOnBack = true,
@@ -67,10 +78,11 @@ export function AdminDrawer({
     const { requestClose } = useOverlayHistory(open, onClose, dismissOnBack);
     const onOpenChange = useCallback(
         (nextOpen: boolean) => {
-            if (!nextOpen && closeDisabled) return;
-            if (!nextOpen) requestClose();
+            if (nextOpen || closeDisabled) return;
+            if (canClose && !canClose()) return;
+            requestClose();
         },
-        [closeDisabled, requestClose],
+        [canClose, closeDisabled, requestClose],
     );
 
     const onOpenChangeComplete = useCallback(
@@ -99,7 +111,7 @@ export function AdminDrawer({
                                   'data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0',
                               ]
                             : [
-                                  size === 'wide' ? 'w-[min(680px,100vw)]' : 'w-[min(440px,100vw)]',
+                                  WIDTHS[size],
                                   'border-l border-border',
                                   'data-ending-style:translate-x-full data-ending-style:opacity-0 data-starting-style:translate-x-full data-starting-style:opacity-0',
                               ],

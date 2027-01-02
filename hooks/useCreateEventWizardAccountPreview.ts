@@ -3,6 +3,7 @@
 import { useLocale } from 'next-intl';
 
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import { createEventTypePhoto } from '@/lib/createEventCatalog';
 import { joinLine, previewWhen } from '@/lib/createEventWizardReview';
 import { useCreateEventForm } from '@/providers/createEvent/CreateEventFormContext';
@@ -12,6 +13,7 @@ export function useCreateEventWizardAccountPreview() {
     const locale = useLocale();
     const form = useCreateEventForm();
     const typeCopy = useLocalizedAppEventTypeCopy();
+    const planName = usePlanName();
     const type = form.eventTypes.find((entry) => entry.eventTypeKey === form.selectedEventType);
 
     return {
@@ -19,7 +21,7 @@ export function useCreateEventWizardAccountPreview() {
         alt: typeCopy(form.selectedEventType).name,
         title: form.trimmedTitle,
         titleIsPlaceholder: false,
-        // A lite plan asks for no date: only the plan.
-        line: joinLine([form.asksDetails ? previewWhen(locale, form.startAt) : null, form.selectedPlan?.name ?? null]),
+        // A plan that asks for no date: only the plan.
+        line: joinLine([form.asksDate ? previewWhen(locale, form.startAt) : null, form.selectedPlan ? planName(form.selectedPlan) : null]),
     };
 }

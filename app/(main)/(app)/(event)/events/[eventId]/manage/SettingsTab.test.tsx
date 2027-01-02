@@ -1,9 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { storyEvent, storySession } from '@/.storybook/fixtures';
+import { storyEvent, storyModules, storySession } from '@/.storybook/fixtures';
 import SettingsTab from '@/app/(main)/(app)/(event)/events/[eventId]/manage/SettingsTab';
 import type { EventCapabilitiesDto, EventDetailResponseDto, EventSessionResponseDto } from '@/lib/api/types';
 import messages from '@/messages/en.json';
@@ -59,7 +60,7 @@ function weddingEvent(overrides: Partial<EventDetailResponseDto> = {}) {
 function renderTab(node: ReactNode) {
     return render(
         <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-            {node}
+            <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
         </NextIntlClientProvider>,
     );
 }
@@ -165,6 +166,18 @@ describe('SettingsTab', () => {
         expect(screen.queryByRole('button', { name: editNamed(messages.CreateEventPage.fieldLabels.BIRTHDAY.startAt) })).toBeNull();
         expect(screen.queryByText('Agiou Nikolaou 4')).toBeNull();
         expect(screen.getByRole('button', { name: editNamed(tSettings.fields.description) })).toBeTruthy();
+    });
+
+    it('offers the date, the place and the venue on an invitation with a photo gallery', () => {
+        const event = weddingEvent({
+            capabilities: { ...LITE, showsDetailsSettings: true, showsShareLinks: true },
+            modules: storyModules(['gallery', 'save_my_date']),
+        });
+        renderTab(<SettingsTab event={event} canWrite />);
+
+        expect(screen.getByRole('button', { name: editNamed(labels.startAt) })).toBeTruthy();
+        expect(screen.getByRole('button', { name: editNamed(labels.locationName) })).toBeTruthy();
+        expect(screen.getByRole('button', { name: venue.venueAdd })).toBeTruthy();
     });
 
     it('shows no pencils on a read-only event', () => {

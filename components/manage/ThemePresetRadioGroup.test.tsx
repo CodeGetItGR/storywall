@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemePresetRadioGroup, type ThemeRadioOption } from '@/components/manage/ThemePresetRadioGroup';
@@ -43,6 +43,19 @@ function labelOf(text: string): HTMLElement {
 }
 
 afterEach(cleanup);
+
+describe('ThemePresetRadioGroup swatch', () => {
+    const swatchOf = (name: string) => screen.getByRole('radio', { name }).firstElementChild as HTMLElement;
+
+    it("puts a Save my date card's picture on the light neutral, not on the theme's colour", () => {
+        renderGroup([preset('a', { neutralSwatch: true, titleFontFamily: 'Georgia, serif', titleColor: '#7A2E3B' }), preset('b')]);
+        expect(swatchOf('Preset a')).toHaveClass('bg-canvas');
+        expect(swatchOf('Preset a').style.backgroundColor).toBe('');
+        expect((labelOf('Preset a').parentElement as HTMLElement).style.getPropertyValue('--event-title')).toBe('#7A2E3B');
+        expect(swatchOf('Preset b')).not.toHaveClass('bg-canvas');
+        expect(swatchOf('Preset b').style.backgroundColor).toBe('rgb(191, 230, 226)');
+    });
+});
 
 describe('ThemePresetRadioGroup fonts and title colour', () => {
     it('declares a font shared by two cards only once', () => {
@@ -201,5 +214,107 @@ describe('ThemePresetRadioGroup layout', () => {
         expect(group).toHaveClass('grid-cols-2');
         expect(group).not.toHaveClass('lg:grid-cols-4');
         expect(screen.getByRole('radio', { name: 'Preset a' }).firstElementChild).toHaveClass('aspect-square');
+    });
+
+    it('draws white cards only on a dark surface', () => {
+        const { rerender } = render(<ThemePresetRadioGroup options={[preset('a')]} labelledBy="heading" disabled={false} onSelectAction={vi.fn()} />);
+        expect(screen.getByRole('radio', { name: 'Preset a' })).not.toHaveClass('bg-white');
+        rerender(<ThemePresetRadioGroup options={[preset('a')]} labelledBy="heading" disabled={false} onDark onSelectAction={vi.fn()} />);
+        expect(screen.getByRole('radio', { name: 'Preset a' })).toHaveClass('bg-white');
+    });
+});
+
+describe('Save my date cards', () => {
+    const invitation = (overrides: Partial<ThemeRadioOption> = {}): ThemeRadioOption => ({
+        id: 'invitation:rose',
+        presetId: 'invitation:rose',
+        label: 'Rose',
+        backgroundColor: null,
+        illustrationUrl: null,
+        titleColor: '#9C4A5A',
+        headingFont: null,
+        titleFontFamily: '"Playfair Display", serif',
+        selected: false,
+        ...overrides,
+    });
+
+    it("draws the title in the theme's font", () => {
+        render(<ThemePresetRadioGroup options={[invitation()]} labelledBy="h" disabled={false} onSelectAction={vi.fn()} />);
+        const title = screen.getByText('Rose').parentElement!;
+        expect(title).toHaveAttribute('data-theme-font', '');
+        expect(title.style.getPropertyValue('--event-heading-font')).toBe('"Playfair Display", serif');
+    });
+
+    it('says why a locked card needs Save my date', () => {
+        render(
+            <ThemePresetRadioGroup
+                options={[invitation({ locked: true, lockedLabel: 'Needs Save my date' })]}
+                labelledBy="h"
+                disabled={false}
+                onSelectAction={vi.fn()}
+            />,
+        );
+        expect(screen.getByRole('radio', { name: 'Rose' })).toHaveAccessibleDescription('Needs Save my date');
+        expect(screen.getByTitle('Needs Save my date')).toBeInTheDocument();
+    });
+
+    it("a locked card the host can't buy is not pickable", () => {
+        const onSelect = vi.fn();
+        render(
+            <ThemePresetRadioGroup
+                options={[invitation({ presetId: undefined, locked: true, lockedLabel: 'Needs Save my date' })]}
+                labelledBy="h"
+                disabled={false}
+                onSelectAction={onSelect}
+            />,
+        );
+        fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+});
+
+describe('ThemePresetRadioGroup under each card', () => {
+    function renderBelow(options: ThemeRadioOption[]) {
+        function below(option: ThemeRadioOption) {
+            return <button type="button">{`Under ${option.label}`}</button>;
+        }
+        return render(<ThemePresetRadioGroup options={options} labelledBy="heading" disabled={false} below={below} onSelectAction={vi.fn()} />);
+    }
+
+    it('draws the slot under each card, outside the radio', () => {
+        renderBelow([preset('a'), preset('b', { selected: true })]);
+        for (const name of ['Preset a', 'Preset b']) {
+            const radio = screen.getByRole('radio', { name });
+            const under = screen.getByRole('button', { name: `Under ${name}` });
+            expect(radio.contains(under)).toBe(false);
+            expect(under.parentElement).toBe(radio.parentElement);
+            expect(radio.parentElement?.getAttribute('role')).not.toBe('radiogroup');
+        }
+    });
+
+    it('leaves the cards as direct children of the group without it', () => {
+        renderGroup([preset('a'), preset('b')]);
+        const group = screen.getByRole('radiogroup');
+        for (const radio of screen.getAllByRole('radio')) expect(radio.parentElement).toBe(group);
+    });
+
+    it('moves between the cards with the arrow keys, passing over the slot', () => {
+        renderBelow([preset('a', { selected: true }), preset('b'), preset('c')]);
+        const [a, b, c] = screen.getAllByRole('radio');
+        a.focus();
+        fireEvent.keyDown(a, { key: 'ArrowRight' });
+        expect(b).toHaveFocus();
+        fireEvent.keyDown(b, { key: 'ArrowDown' });
+        expect(c).toHaveFocus();
+        fireEvent.keyDown(c, { key: 'ArrowRight' });
+        expect(a).toHaveFocus();
+    });
+
+    it('leaves the arrow keys alone on the slot', () => {
+        renderBelow([preset('a', { selected: true }), preset('b')]);
+        const under = screen.getByRole('button', { name: 'Under Preset a' });
+        under.focus();
+        fireEvent.keyDown(under, { key: 'ArrowRight' });
+        expect(under).toHaveFocus();
     });
 });

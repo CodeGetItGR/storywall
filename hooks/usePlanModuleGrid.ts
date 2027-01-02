@@ -3,10 +3,9 @@
 import { type MouseEvent, useCallback, useMemo, useState } from 'react';
 
 import { useEventTypeModuleMatrix } from '@/hooks/useEventTypeModuleMatrix';
-import { useModuleApplicabilityChange } from '@/hooks/useModuleApplicabilityChange';
 import { usePlanModuleConfigs } from '@/hooks/usePlanModuleConfigs';
 import { visibilityOf } from '@/lib/adminVisibility';
-import type { EventTypeModuleApplicability, PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
+import type { PaidServiceResponseDto, PlanTierResponseDto, PlatformModuleResponseDto } from '@/lib/api/types';
 import { buildPlanModuleGrid, type PlanModuleCell } from '@/lib/planModuleGrid';
 
 export type OpenCell = { cell: Extract<PlanModuleCell, { kind: 'included' | 'excluded' }>; anchor: HTMLElement };
@@ -16,13 +15,11 @@ export function usePlanModuleGrid({
     plans,
     modules,
     unlocks,
-    moduleName,
 }: {
     eventTypeKey: string;
     plans: PlanTierResponseDto[];
     modules: PlatformModuleResponseDto[];
     unlocks: PaidServiceResponseDto[];
-    moduleName: (moduleKey: string) => string;
 }) {
     const [showHidden, setShowHidden] = useState(false);
     const [openCell, setOpenCell] = useState<OpenCell | null>(null);
@@ -35,7 +32,6 @@ export function usePlanModuleGrid({
 
     const matrixQuery = useEventTypeModuleMatrix(eventTypeKey);
     const configs = usePlanModuleConfigs(planIds);
-    const applicability = useModuleApplicabilityChange(eventTypeKey);
 
     const grid = useMemo(
         () =>
@@ -48,17 +44,9 @@ export function usePlanModuleGrid({
             }),
         [columnPlans, configs.configsByPlanId, matrixQuery.data, modules, unlocks],
     );
+    const supportedModules = useMemo(() => grid.rows.filter((row) => row.applicability !== 'UNSUPPORTED').map((row) => row.module), [grid.rows]);
 
     const toggleShowHidden = useCallback(() => setShowHidden((current) => !current), []);
-
-    const requestApplicability = useCallback(
-        (moduleKey: string, next: EventTypeModuleApplicability) => {
-            const row = grid.rows.find((item) => item.moduleKey === moduleKey);
-            if (!row) return;
-            applicability.request({ moduleKey, moduleName: moduleName(moduleKey), before: row.applicability, after: next });
-        },
-        [applicability, grid.rows, moduleName],
-    );
 
     const handleCellClick = useCallback(
         (event: MouseEvent<HTMLButtonElement>) => {
@@ -79,13 +67,12 @@ export function usePlanModuleGrid({
 
     return {
         grid,
+        supportedModules,
         showHidden,
         toggleShowHidden,
         isLoading: matrixQuery.isLoading || configs.isLoading,
         error: matrixQuery.error ?? null,
         failedPlanIds: configs.failedPlanIds,
-        applicability,
-        requestApplicability,
         openCell,
         openCellPlan,
         handleCellClick,

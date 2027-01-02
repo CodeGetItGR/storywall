@@ -5,12 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useModuleReadable } from '@/hooks/useModuleReadable';
-import { wishbookKeys } from '@/hooks/useWishbook';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { isNotFoundError } from '@/lib/api/errors';
 import type { Page } from '@/lib/api/pagination';
 import type { WishbookBookDto, WishbookBookTextsDto, WishbookBookTextsRequestDto, WishbookEntryResponseDto } from '@/lib/api/types';
+import { wishbookKeys } from '@/lib/wishbook/queries';
 
 const POLL_MS = 3000;
 

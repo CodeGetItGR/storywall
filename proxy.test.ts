@@ -295,6 +295,19 @@ describe('proxy partner page locale', () => {
         expect(res.status).toBe(200);
         expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('en');
     });
+
+    it.each([
+        ['/digital-invitations', 'el-GR', 'en'],
+        ['/social-feed', 'el-GR', 'en'],
+        ['/qr-photo-sharing', 'el-GR', 'en'],
+        ['/el/ilektroniko-prosklitirio', 'en-US', 'el'],
+        ['/el/social-feed', 'en-US', 'el'],
+        ['/el/qr-photo-upload', 'en-US', 'el'],
+    ])('renders %s in its own language for a %s browser', async (path, browser, locale) => {
+        const res = await proxy(partnerRequest(`http://localhost${path}`, browser));
+        expect(res.status).toBe(200);
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe(locale);
+    });
 });
 
 describe('proxy legal page locale', () => {
@@ -397,43 +410,77 @@ describe('proxy invitation editor', () => {
     });
 });
 
-describe('proxy invite host', () => {
-    it('draws the invitation at its link, without reading a session', async () => {
-        const res = await proxy(request({ refreshToken: 'rt' }, 'https://invite.storywall.gr/maria-and-nikos'));
-        expect(new URL(res.headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/save-my-date/i/maria-and-nikos');
-        expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
-        expect(refresh).not.toHaveBeenCalled();
+describe('proxy trying a design', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
-    it('sends the home page and every other path to the main site', async () => {
-        const home = await proxy(new NextRequest('https://invite.storywall.gr/'));
-        expect(home.status).toBe(307);
-        expect(home.headers.get('location')).toBe('https://www.storywall.gr/');
-
-        const other = await proxy(new NextRequest('https://invite.staging.storywall.gr/events/e1/feed?x=1'));
-        expect(other.headers.get('location')).toBe('https://staging.storywall.gr/events/e1/feed?x=1');
-    });
-
-    it('serves the files an invitation loads', async () => {
-        const res = await proxy(new NextRequest('https://invite.storywall.gr/save-my-date/calendar-icons/apple.png'));
+    it.each(['/try?design=olive&lang=el', '/try/trial-1'])('opens %s signed out', async (path) => {
+        const res = await proxy(new NextRequest(`http://localhost${path}`));
         expect(res.status).toBe(200);
         expect(res.headers.get('location')).toBeNull();
-        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
     });
 
-    it('goes by the Host header, which names the domain behind a proxy', async () => {
-        const viaHost = new NextRequest('http://localhost:3211/maria-and-nikos', { headers: { host: 'invite.localhost:3211' } });
-        expect(new URL((await proxy(viaHost)).headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/save-my-date/i/maria-and-nikos');
-
-        const home = new NextRequest('http://localhost:3211/', { headers: { host: 'invite.localhost:3211' } });
-        expect((await proxy(home)).headers.get('location')).toBe('http://localhost:3211/');
+    // The answer to a page asked for before signing in can arrive after it: it must not take the new session away.
+    it.each(['/try/trial-1', '/feed'])('touches no session cookie on %s when the browser sent none', async (path) => {
+        const res = await proxy(request({}, `http://localhost${path}`));
+        expect(res.headers.getSetCookie().filter((cookie) => cookie.startsWith('storywall_'))).toEqual([]);
     });
 
-    it('leaves the main site alone', async () => {
-        const res = await proxy(new NextRequest('https://www.storywall.gr/maria-and-nikos'));
-        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
-        expect(res.headers.get('location')).toBeNull();
+    it.each(['/try/trial-1', '/feed'])('drops the session cookie Spring refused on %s', async (path) => {
+        refresh.mockRejectedValue(new SpringAuthError(401, null));
+        const res = await proxy(request({ refreshToken: 'dead' }, `http://localhost${path}`));
+        expect(res.cookies.get(AUTH_COOKIES.refreshToken)?.value).toBe('');
+    });
+
+    it.each(['/try', '/try/trial-1'])('hands a signed-in visit to %s its session', async (path) => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, `http://localhost${path}`));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe('at-1');
+    });
+
+    it.each([
+        ['signed out', {}],
+        ['signed in', { accessToken: 'at-1', refreshToken: 'rt' }],
+        ['with a session the server could not renew', { refreshToken: 'rt' }],
+    ] as [string, Parameters<typeof request>[0]][])("opens in its link's language, %s, and remembers it", async (_, cookies) => {
+        refresh.mockRejectedValue(new Error('unreachable'));
+        const res = await proxy(request(cookies, 'http://localhost/try?design=olive&lang=el'));
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBe(cookies?.accessToken ?? null);
+    });
+
+    // Its first texts are written in this language, so a Greek page must not start an English invitation.
+    it("opens in its link's language for a visitor whose browser holds another one", async () => {
+        const saved = request({}, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        const res = await proxy(saved);
+        expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBe('el');
+        expect(res.cookies.get(localeCookieName)?.value).toBe('el');
+    });
+
+    it("keeps an account's saved language over the link's, and ignores an unknown one", async () => {
+        const saved = request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try?design=olive&lang=el');
+        saved.cookies.set(localeCookieName, 'en');
+        const unknown = request({}, 'http://localhost/try?design=olive&lang=fr');
+        unknown.cookies.set(localeCookieName, 'en');
+        for (const req of [saved, unknown, request({}, 'http://localhost/try?design=olive&lang=fr')]) {
+            const res = await proxy(req);
+            expect(res.headers.get(`x-middleware-request-${PUBLIC_LOCALE_HEADER}`)).toBeNull();
+            expect(res.cookies.get(localeCookieName)).toBeUndefined();
+        }
+    });
+
+    it('leaves a page whose name only starts the same alone', async () => {
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/trying'));
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
+    });
+
+    it('lets the production site show its not-found page until launch', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        const res = await proxy(request({ accessToken: 'at-1', refreshToken: 'rt' }, 'http://localhost/try'));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-middleware-request-x-storywall-access-token')).toBeNull();
     });
 });
 
@@ -456,16 +503,9 @@ describe('proxy matcher', () => {
         }
     });
 
-    it('runs for pages and invitation links that only start with those words', () => {
+    it('runs for pages that only start with those words', () => {
         for (const path of ['/', '/feed', '/el', '/events/e1', '/apiraki-and-eleni', '/monitoring-day', '/maria-giorgos']) {
             expect(runs(path)).toBe(true);
-        }
-    });
-
-    it('rewrites an invitation link that starts with api or monitoring', async () => {
-        for (const slug of ['apiraki-and-eleni', 'monitoring-day']) {
-            const res = await proxy(new NextRequest(`https://invite.storywall.gr/${slug}`));
-            expect(new URL(res.headers.get('x-middleware-rewrite') ?? '').pathname).toBe(`/save-my-date/i/${slug}`);
         }
     });
 });

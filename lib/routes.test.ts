@@ -12,6 +12,17 @@ describe('routes.events.new', () => {
     });
 });
 
+describe('routes for trying a design', () => {
+    it('opens a design in the language of the page that links to it', () => {
+        expect(routes.tryDesign('olive', 'el')).toBe('/try?design=olive&lang=el');
+        expect(routes.tryDesign('olive', 'en')).toBe('/try?design=olive&lang=en');
+    });
+
+    it('opens a started invitation', () => {
+        expect(routes.tryTrial('trial-1')).toBe('/try/trial-1');
+    });
+});
+
 describe('routes.events for a registered demo event id', () => {
     it('feed() resolves under /demo instead of /events/{id}', () => {
         expect(routes.events.feed(DEMO_EVENT_ID)).toBe('/demo/wedding/feed');
@@ -48,6 +59,11 @@ describe('routes.events for a registered demo event id', () => {
 
     it('rsvpReport() carries no param by default (manage origin)', () => {
         expect(routes.events.rsvpReport('real-event-id', 'FULL_LIST')).toBe('/events/real-event-id/manage/rsvp/reports/FULL_LIST');
+    });
+
+    it('rsvpSubmit() opens the form on one session', () => {
+        expect(routes.events.tools.rsvpSubmit('real-event-id', null, { session: 's-1' })).toBe('/events/real-event-id/tools/rsvp/submit?session=s-1');
+        expect(routes.events.tools.rsvpSubmit('real-event-id')).toBe('/events/real-event-id/tools/rsvp/submit');
     });
 
     it('leaves unregistered event ids on /events/{id}', () => {

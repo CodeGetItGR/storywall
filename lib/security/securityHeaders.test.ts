@@ -169,6 +169,16 @@ describe('contentSecurityPolicy', () => {
         expect(csp.get('frame-src')).not.toContain('https://www.facebook.com');
     });
 
+    it('allows TikTok Pixel origins only when the pixel id is set', () => {
+        expect(contentSecurityPolicy(PRODUCTION)).not.toContain('tiktok');
+
+        const csp = directives({ ...PRODUCTION, NEXT_PUBLIC_TIKTOK_PIXEL_ID: 'TT' });
+        expect(csp.get('script-src')).toContain('https://analytics.tiktok.com');
+        expect(csp.get('img-src')).toContain('https://analytics.tiktok.com');
+        expect(csp.get('connect-src')).toContain('https://analytics.tiktok.com');
+        expect(csp.get('frame-src')).not.toContain('https://analytics.tiktok.com');
+    });
+
     it('is one header line', () => {
         expect(contentSecurityPolicy(PRODUCTION)).not.toMatch(/[\r\n]/);
     });

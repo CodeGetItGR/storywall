@@ -57,9 +57,11 @@ export function isHostManagedQrLink(qrLink: QrLinkResponseDto): boolean {
 // the gallery module must be available, and the plan's qrUploadEnabled config
 // flag must be true (a missing key counts as off). Without both, the backend
 // mints no MEDIA_UPLOAD link. See gallery-qr-link-plan-gating-fe-integration.md.
+// Without posts nobody else can add photos, so guest upload is always on there.
 export function isGalleryQrFeatureEnabled(modules: EventModuleResponseDto[] | undefined): boolean {
     const galleryModule = modules?.find((module_) => module_.moduleKey === 'gallery');
     if (!galleryModule?.isAvailable) return false;
+    if (!modules?.some((module_) => module_.moduleKey === 'posts' && (module_.isIncluded ?? module_.isEnabled))) return true;
 
     const configuration = galleryModule.configuration as GalleryModuleConfiguration | null;
     return configuration?.qrUploadEnabled === true;
@@ -81,4 +83,16 @@ export function isGalleryOpenToGuests(
     event: { deletedAt: string | null; suspended?: boolean; modules: EventModuleResponseDto[] } | null | undefined,
 ): boolean {
     return readableModuleKeys(event).has('gallery') && isMemberArchiveEnabled(event?.modules);
+}
+
+// The frame details a QR upload needs (KAN-304): only for an active code, like the title.
+export function qrUploadFrameSource(resolution: QrLinkResolutionDto | undefined) {
+    if (resolution?.status !== 'ACTIVE' || !resolution.eventId) return null;
+    return {
+        eventId: resolution.eventId,
+        frame: resolution.uploadFrame,
+        title: resolution.eventTitle,
+        startAt: resolution.eventStartAt,
+        timezone: resolution.eventTimezone,
+    };
 }

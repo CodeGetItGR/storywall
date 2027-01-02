@@ -4,16 +4,22 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import type { BillingUpgradeTarget } from '@/hooks/useEventBillingPanel';
+import { usePlanName, usePlanShortName } from '@/hooks/usePlanName';
 import type { PlanTierResponseDto } from '@/lib/api/types';
 import { formatMoney } from '@/lib/billing';
 import { formatBytes, formatSignedDelta, numberFormat } from '@/lib/format';
 import { buildPlanUpgradeDiff } from '@/lib/planUpgradeDiff';
 import { routes } from '@/lib/routes';
-import { pickedUpgradeDuration, upgradeDurations } from '@/lib/upgradeOptions';
+import { pickedUpgradeDuration, upgradeDurations, upgradeGroups } from '@/lib/upgradeOptions';
 
 export type BillingUpgradeRow = {
+    // The same whatever number of guests is picked.
+    id: string;
     code: string;
     name: string;
+    // The numbers of guests to pick from, and the one picked. Empty for a plan sold for one.
+    stops: number[];
+    guests: number;
     // The durations this plan can be upgraded to, shortest first, and the one picked.
     durations: { id: string; months: number }[];
     durationId: string;
@@ -35,8 +41,10 @@ export type BillingUpgradeRow = {
 
 /**
  * One compact, fully labelled row per upgrade target, priced at the duration
- * picked on it (the shortest until one is). Chips show the new limits and how
- * many features the target adds; features the target drops are listed apart.
+ * picked on it (the shortest until one is). Social Feed and all four together
+ * are one row each, for the number of guests picked on it (the first until one
+ * is). Chips show the new limits and how many features the target adds;
+ * features the target drops are listed apart.
  */
 export function useBillingUpgradeRows({
     eventId,
@@ -44,6 +52,7 @@ export function useBillingUpgradeRows({
     currentPlan,
     extraStorageBytes,
     picks,
+    guests: pickedGuests,
 }: {
     eventId: string;
     targets: BillingUpgradeTarget[];
@@ -52,21 +61,32 @@ export function useBillingUpgradeRows({
     extraStorageBytes: number;
     // The duration picked on each row, keyed by plan code.
     picks: Record<string, string>;
+    // The number of guests picked on each row, keyed by the row's id.
+    guests: Record<string, number>;
 }): BillingUpgradeRow[] {
     const t = useTranslations('EventPlanSettingsPage');
     const tDurations = useTranslations('Durations');
     const locale = useLocale();
 
+    const planName = usePlanName();
+    const planShortName = usePlanShortName();
+
     return useMemo(() => {
         const countFormat = numberFormat(locale);
-        return targets.flatMap(({ entry, plan }) => {
+        return upgradeGroups(targets).flatMap(({ id, sizes }) => {
+            const { entry, plan } = sizes.find((size) => size.plan?.maxMembers === pickedGuests[id]) ?? sizes[0];
+            // The slider says how many guests, so nothing else on the card does.
+            const stops = sizes.length > 1 ? sizes.map((size) => size.plan?.maxMembers ?? 0) : [];
             const duration = pickedUpgradeDuration(entry, picks[entry.planTierCode]);
             if (!duration) return [];
 
+            // The server names a plan that isn't in the public list.
+            const name = plan ? planName(plan) : entry.planTierName;
             const diff = currentPlan && plan ? buildPlanUpgradeDiff(currentPlan, plan) : null;
             const amount = formatMoney(locale, duration.payableAmountMinor, entry.currency);
 
-            const chips = (diff?.limitChanges ?? []).map((change) => {
+            const changes = (diff?.limitChanges ?? []).filter(({ key }) => key === 'storage' || stops.length === 0);
+            const chips = changes.map((change) => {
                 // No difference against an unlimited side: there is nothing to subtract.
                 const delta = change.current !== null && change.target !== null ? change.target - change.current : null;
                 if (change.key === 'storage') {
@@ -82,8 +102,11 @@ export function useBillingUpgradeRows({
 
             return [
                 {
+                    id,
                     code: entry.planTierCode,
-                    name: entry.planTierName,
+                    name: plan && stops.length > 0 ? planShortName(plan) : name,
+                    stops,
+                    guests: plan?.maxMembers ?? 0,
                     durations: upgradeDurations(entry).map((option) => ({ id: option.coverageOptionId, months: option.months })),
                     durationId: duration.coverageOptionId,
                     monthsAdded: duration.monthsAdded,
@@ -91,7 +114,7 @@ export function useBillingUpgradeRows({
                     priceLabel: t('compare.upgradeDueNow', { amount }),
                     buttonLabel: t('upgrade.cta'),
                     buttonAriaLabel: t('upgrade.buttonAria', {
-                        plan: entry.planTierName,
+                        plan: name,
                         duration: tDurations('months', { count: duration.months }),
                         amount,
                     }),
@@ -103,5 +126,5 @@ export function useBillingUpgradeRows({
                 },
             ];
         });
-    }, [currentPlan, eventId, extraStorageBytes, locale, picks, t, tDurations, targets]);
+    }, [currentPlan, eventId, extraStorageBytes, locale, pickedGuests, picks, planName, planShortName, t, tDurations, targets]);
 }

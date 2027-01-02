@@ -9,6 +9,7 @@ import { useEventModules } from '@/hooks/useEventModules';
 import { useEventUsage } from '@/hooks/useUsage';
 import { billingCurrency, formatBillingDate, newestBillingOrder, paidBillingTotal } from '@/lib/billing';
 import { featureAddonMode, featureAddonOffers } from '@/lib/featureAddons';
+import { eventOwnPlan } from '@/lib/ownPlan';
 import { scopedPlans } from '@/lib/planTiers';
 
 const ORDER_PREVIEW_COUNT = 6;
@@ -25,7 +26,7 @@ export function useEventBillingPanel(eventId: string, { isDeleted = false, canPu
 
     const data = billing.data;
     const eventPlans = useMemo(() => scopedPlans(appConfigQuery.data?.planTiers ?? [], 'EVENT'), [appConfigQuery.data?.planTiers]);
-    const currentPlan = useMemo(() => eventPlans.find((plan) => plan.code === data?.planTierCode) ?? null, [data?.planTierCode, eventPlans]);
+    const currentPlan = useMemo(() => eventOwnPlan(eventPlans, data), [data, eventPlans]);
     // upgrade-options 404s on purpose for a deleted event, and nothing can be
     // bought for it — keep billing (the refund shows there) and drop the rest.
     // Usage is skipped too: a deleted event has no limits left to show.
@@ -44,12 +45,15 @@ export function useEventBillingPanel(eventId: string, { isDeleted = false, canPu
             })),
         [eventPlans, upgradeOptions.data],
     );
+    // Storage packs; features are counted below, by what this event can really buy.
     const paidAddonOffers = useMemo(
         () =>
             isDeleted
                 ? []
                 : (appConfigQuery.data?.paidServices ?? []).filter(
-                      (service) => service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false),
+                      (service) =>
+                          service.kind === 'STORAGE_PACK' &&
+                          (service.planTierIds.length === 0 || (currentPlan ? service.planTierIds.includes(currentPlan.id) : false)),
                   ),
         [appConfigQuery.data?.paidServices, currentPlan, isDeleted],
     );

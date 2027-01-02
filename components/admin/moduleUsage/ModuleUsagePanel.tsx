@@ -6,13 +6,16 @@ import { FunnelHeader } from '@/components/admin/funnel/FunnelHeader';
 import { FunnelRangeControl } from '@/components/admin/funnel/FunnelRangeControl';
 import { ModuleUsageFilters } from '@/components/admin/moduleUsage/ModuleUsageFilters';
 import { ModuleUsageTable } from '@/components/admin/moduleUsage/ModuleUsageTable';
+import { TranslationUsageSection } from '@/components/admin/moduleUsage/TranslationUsageSection';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useModuleUsageDashboard } from '@/hooks/useModuleUsageDashboard';
+import { useTranslationUsage } from '@/hooks/useTranslationUsage';
 import { adminErrorMessageKey } from '@/lib/adminUtils';
 
 export function ModuleUsagePanel() {
     const t = useTranslations('AdminPage');
     const { range, filters, rows, minEvents, isLoading, isFetching, error, updatedAt, refresh } = useModuleUsageDashboard();
+    const translations = useTranslationUsage(range.bounds);
 
     return (
         <div className="mx-auto max-w-6xl px-4 pt-5 pb-16 text-[15px] sm:px-6 lg:px-8 lg:pt-6 lg:pb-10">
@@ -34,6 +37,9 @@ export function ModuleUsagePanel() {
 
                 {/* Modules */}
                 {rows && <ModuleUsageTable rows={rows} />}
+
+                {/* Translations */}
+                <TranslationUsageSection view={translations.view} isLoading={translations.isLoading} error={translations.error} />
             </div>
         </div>
     );

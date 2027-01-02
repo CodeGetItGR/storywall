@@ -13,10 +13,11 @@ import { useQrIntro } from '@/hooks/useQrIntro';
 import type { useQrLanding } from '@/hooks/useQrLanding';
 import { useQrViewScroll } from '@/hooks/useQrViewScroll';
 import { showsQrIntro } from '@/lib/qrLanding';
+import { qrUploadFrameSource } from '@/lib/qrLinks';
 
 interface QrLandingScreenProps {
     landing: ReturnType<typeof useQrLanding>;
-    // The demo's: buttons in place of the join card's own, and a note above the choices or the form.
+    // The demo's: buttons in place of the join row's own, and a note above the choices or the form.
     joinActions?: ReactNode;
     notice?: ReactNode;
 }
@@ -57,8 +58,6 @@ export function QrLandingScreen({ landing, joinActions, notice }: QrLandingScree
                     plan={landing.plan}
                     eventId={landing.eventId}
                     onChoose={choose}
-                    coverSrc={landing.resolution?.coverMedia?.mediaUrl ?? null}
-                    eventTitle={landing.resolution?.eventTitle ?? t('fallbackTitle')}
                     isSignedIn={landing.isSignedIn}
                     details={details}
                     joinActions={joinActions}
@@ -71,7 +70,12 @@ export function QrLandingScreen({ landing, joinActions, notice }: QrLandingScree
 
             {/* Upload */}
             {landing.view === 'upload' && landing.uploadToken ? (
-                <AnonymousQrMediaUploadForm token={landing.uploadToken} member={landing.member} onSentChange={landing.setIsSent} />
+                <AnonymousQrMediaUploadForm
+                    token={landing.uploadToken}
+                    member={landing.member}
+                    onSentChange={landing.setIsSent}
+                    frameSource={qrUploadFrameSource(landing.resolution)}
+                />
             ) : null}
 
             {/* Wish */}

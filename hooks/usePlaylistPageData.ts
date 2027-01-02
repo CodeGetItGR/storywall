@@ -1,5 +1,6 @@
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useEventModules } from '@/hooks/useEventModules';
+import { usePlanNameList } from '@/hooks/usePlanName';
 import { usePlaylistSuggestions } from '@/hooks/usePlaylist';
 import type { EventDetailResponseDto } from '@/lib/api/types';
 import { isEventWritable } from '@/lib/eventLifecycle';
@@ -16,7 +17,7 @@ export function usePlaylistPageData({ activeEvent, eventId }: { activeEvent: Eve
     const playlistEnabled = modules.some((module) => module.moduleKey === 'playlist' && module.isAvailable);
     const playlistInRegistry = appConfig?.modules.some((module) => module.moduleKey === 'playlist' && module.isEnabled) ?? true;
     const unlockingPlans = playlistInRegistry ? findPlansUnlockingModule(appConfig?.planTiers ?? [], 'playlist') : [];
-    const unlockPlanNames = unlockingPlans.map((plan) => plan.name).join(', ');
+    const unlockPlanNames = usePlanNameList()(unlockingPlans);
 
     return {
         canSuggest: canComposeSong && isEventWritable(activeEvent.status),

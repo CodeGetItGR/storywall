@@ -81,6 +81,5 @@ export const PlaceToStay: Story = {
         const sheet = within(await waitForOpen('dialog'));
         await userEvent.click(sheet.getByRole('button', { name: 'Ξενοδοχείο' }));
         await expect(sheet.getByLabelText(copy.address)).toBeVisible();
-        await expect(sheet.getByLabelText(copy.mapLink)).toBeVisible();
     },
 };

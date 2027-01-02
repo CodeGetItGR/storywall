@@ -73,6 +73,14 @@ describe('tourCardPlacement', () => {
         expect(tourCardPlacement({ left: 10, top: 10, width: 40, height: 40 }, { width: 390, height: 800 }, card)).toEqual({ kind: 'bottom' });
     });
 
+    it('puts the card above a part at the bottom of a narrow screen, which it would cover', () => {
+        expect(tourCardPlacement({ left: 160, top: 690, width: 60, height: 60 }, { width: 390, height: 800 }, card)).toEqual({
+            kind: 'beside',
+            left: 20,
+            top: 690 - card.height - 16,
+        });
+    });
+
     it('puts the card to the right of the part where it fits', () => {
         expect(tourCardPlacement({ left: 100, top: 200, width: 40, height: 40 }, viewport, card)).toEqual({ kind: 'beside', left: 156, top: 200 });
     });

@@ -38,21 +38,30 @@ async function sampleSvg(blob: Blob): Promise<PhotoTone | undefined> {
     }
 }
 
+// A picture the browser already has, such as a file being uploaded: no request, so it works where the storage host
+// can't be read.
+export async function measureImageFile(file: Blob): Promise<PhotoTone | undefined> {
+    try {
+        if (file.type.includes('svg')) return await sampleSvg(file);
+        // Decoding straight to sample size is much quicker for a large photo.
+        const bitmap = await createImageBitmap(file, { resizeWidth: SAMPLE_SIZE, resizeHeight: SAMPLE_SIZE, resizeQuality: 'low' });
+        try {
+            return sampleTone(bitmap);
+        } finally {
+            bitmap.close();
+        }
+    } catch {
+        return undefined;
+    }
+}
+
 // One request per photo: a server that refuses it (no CORS headers) leaves
 // the photo unmeasured rather than being asked again another way.
 export async function measurePhoto(url: string): Promise<PhotoTone | undefined> {
     try {
         const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
         if (!response.ok) return undefined;
-        const blob = await response.blob();
-        if (blob.type.includes('svg')) return await sampleSvg(blob);
-        // Decoding straight to sample size is much quicker for a large photo.
-        const bitmap = await createImageBitmap(blob, { resizeWidth: SAMPLE_SIZE, resizeHeight: SAMPLE_SIZE, resizeQuality: 'low' });
-        try {
-            return sampleTone(bitmap);
-        } finally {
-            bitmap.close();
-        }
+        return await measureImageFile(await response.blob());
     } catch {
         return undefined;
     }

@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { adminInvitationThemeKeys } from '@/hooks/useAdminInvitationThemes';
 import { adminQrCardTemplateKeys } from '@/hooks/useAdminQrCardTemplates';
 import { adminThemePresetKeys } from '@/hooks/useAdminThemePresets';
+import { adminThemeFontKeys } from '@/lib/adminThemeFonts';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { AdminThemeFontDto, AdminThemeFontPatchDto, AdminThemeFontRequestDto, ThemeFontLibrary } from '@/lib/api/types';
@@ -13,11 +14,6 @@ import type { AdminThemeFontDto, AdminThemeFontPatchDto, AdminThemeFontRequestDt
 // Admin theme font catalog (/api/admin/theme-fonts). Two separate lists share it: the wall's (theme
 // presets, QR cards) and Save my date's. Every write refetches both lists, the presets and QR card
 // designs (their rows and font pickers carry font summaries) and the invitation font files.
-
-export const adminThemeFontKeys = {
-    all: ['admin', 'theme-fonts'] as const,
-    list: (library: ThemeFontLibrary) => [...adminThemeFontKeys.all, library] as const,
-};
 
 export function useAdminThemeFonts(library: ThemeFontLibrary = 'WALL') {
     return useQuery({

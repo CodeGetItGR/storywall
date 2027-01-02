@@ -12,6 +12,7 @@ import type { EventTypeConvention } from '@/lib/api/types';
 
 // The date, time zone and place of an event, in the create wizard and wherever else an event gets them later.
 export function EventScheduleVenueFields({
+    asksVenue = true,
     eventType,
     startAt,
     startAtMin,
@@ -35,6 +36,8 @@ export function EventScheduleVenueFields({
     mapsUrl,
     onMapsUrlChange,
 }: {
+    // An event sold as an invitation needs a date and no place (requirements.needsVenue).
+    asksVenue?: boolean;
     eventType: EventTypeConvention;
     startAt: string;
     startAtMin: string;
@@ -93,42 +96,46 @@ export function EventScheduleVenueFields({
             )}
 
             {/* Location */}
-            <div className="grid gap-3 sm:grid-cols-2">
-                <FormFieldLabel label={labels.locationName} required>
-                    <input
-                        type="text"
-                        required
-                        maxLength={limits.locationNameMaxLength}
-                        value={locationName}
-                        onChange={onLocationNameChange}
-                        className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
-                    />
-                    {locationNameError && <span className="text-xs text-rose-500">{locationNameError}</span>}
-                </FormFieldLabel>
-                <FormFieldLabel label={t('fields.locationAddress')} required>
-                    <input
-                        type="text"
-                        required
-                        maxLength={limits.locationAddressMaxLength}
-                        value={locationAddress}
-                        onChange={onLocationAddressChange}
-                        placeholder={addressPlaceholder ?? t('placeholders.locationAddress')}
-                        className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
-                    />
-                    {locationAddressError && <span className="text-xs text-rose-500">{locationAddressError}</span>}
-                </FormFieldLabel>
-            </div>
-            {locationNote}
-            <FormFieldLabel label={t('fields.mapsUrl')} optional>
-                <input
-                    type="url"
-                    maxLength={limits.urlMaxLength}
-                    value={mapsUrl}
-                    onChange={onMapsUrlChange}
-                    placeholder={t('placeholders.mapsUrl')}
-                    className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
-                />
-            </FormFieldLabel>
+            {asksVenue && (
+                <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <FormFieldLabel label={labels.locationName} required>
+                            <input
+                                type="text"
+                                required
+                                maxLength={limits.locationNameMaxLength}
+                                value={locationName}
+                                onChange={onLocationNameChange}
+                                className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
+                            />
+                            {locationNameError && <span className="text-xs text-rose-500">{locationNameError}</span>}
+                        </FormFieldLabel>
+                        <FormFieldLabel label={t('fields.locationAddress')} required>
+                            <input
+                                type="text"
+                                required
+                                maxLength={limits.locationAddressMaxLength}
+                                value={locationAddress}
+                                onChange={onLocationAddressChange}
+                                placeholder={addressPlaceholder ?? t('placeholders.locationAddress')}
+                                className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
+                            />
+                            {locationAddressError && <span className="text-xs text-rose-500">{locationAddressError}</span>}
+                        </FormFieldLabel>
+                    </div>
+                    {locationNote}
+                    <FormFieldLabel label={t('fields.mapsUrl')} optional>
+                        <input
+                            type="url"
+                            maxLength={limits.urlMaxLength}
+                            value={mapsUrl}
+                            onChange={onMapsUrlChange}
+                            placeholder={t('placeholders.mapsUrl')}
+                            className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
+                        />
+                    </FormFieldLabel>
+                </>
+            )}
         </>
     );
 }

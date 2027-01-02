@@ -4,9 +4,10 @@ import type React from 'react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
-import { useUploadMedia } from '@/hooks/useMedia';
+import { useCoverUpload } from '@/hooks/useEventWriting';
 import { useSettingsPartSave } from '@/hooks/useSettingsPartSave';
 import type { EventDetailResponseDto } from '@/lib/api/types';
+import type { EventWriter } from '@/lib/eventWriter';
 
 type CoverPhotoFormArgs = {
     event: EventDetailResponseDto;
@@ -14,13 +15,14 @@ type CoverPhotoFormArgs = {
     // The hidden file input, owned by the form so no ref is returned from here.
     fileRef: RefObject<HTMLInputElement | null>;
     onSaved: () => void;
+    writer?: EventWriter;
 };
 
 // The cover photo editor: today's upload, preview and undo of a picked photo. Saving sets it as the cover.
-export function useCoverPhotoForm({ event, canUpload, fileRef, onSaved }: CoverPhotoFormArgs) {
+export function useCoverPhotoForm({ event, canUpload, fileRef, onSaved, writer }: CoverPhotoFormArgs) {
     const toErrorMessage = useApiErrorMessage();
-    const uploadMedia = useUploadMedia();
-    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved);
+    const uploadMedia = useCoverUpload(writer);
+    const { save, isSaving, errorMessage } = useSettingsPartSave(event.id, onSaved, writer);
     const [coverPreview, setCoverPreview] = useState<string | null>(event.coverMedia?.mediaUrl ?? null);
     const [pendingCoverMediaId, setPendingCoverMediaId] = useState<string | null>(null);
     const [isCoverBusy, setIsCoverBusy] = useState(false);

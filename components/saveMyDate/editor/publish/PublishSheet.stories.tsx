@@ -22,7 +22,7 @@ const sheet = (state: Partial<PublishSheetState> = {}): PublishSheetState => ({
 const meta = {
     title: 'SaveMyDate/Editor/Publish/PublishSheet',
     component: PublishSheet,
-    args: { sheet: sheet(), inviteHost: 'invite.storywall.gr' },
+    args: { sheet: sheet(), linkPrefix: 'storywall.gr/save-my-date/i/' },
     play: async () => {
         await waitForOpen('dialog');
     },

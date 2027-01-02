@@ -1,11 +1,11 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { type ChangeEvent, type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys, useAddEventAddon, useAddonCheckout, useEventBilling, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
+import { useAddEventAddon, useAddonCheckout, useEventBilling, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useDraftActivationCheckout } from '@/hooks/useDraftActivationCheckout';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
 import type { AddonStepFallback } from '@/hooks/usePublishInvitation';
@@ -13,41 +13,36 @@ import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
 import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import { navigateToCheckout } from '@/lib/billing';
-import { featureAddonsTotalMinor, isStaleOfferRefusal } from '@/lib/featureAddons';
+import { billingKeys } from '@/lib/billingKeys';
+import { isStaleOfferRefusal } from '@/lib/featureAddons';
 import {
-    addonStepCodes,
     draftAddonChanges,
     draftAddonStepTotalMinor,
     draftQuoteOtherItems,
     type InvitationAddonStep,
     invitationAddonStep,
-    showsRsvpSection,
 } from '@/lib/invitation/addonStep';
-import type { InvitationDocument } from '@/lib/invitation/document';
 import { routes } from '@/lib/routes';
 
 /**
  * What Publish's add-on step offers on the chosen event (KAN-82). The reads are warm from
  * useInvitationAddonCheck, which opened the step.
  */
-export function useInvitationAddonOffer({ eventId, document }: { eventId: string; document: InvitationDocument }) {
+export function useInvitationAddonOffer({ eventId }: { eventId: string }) {
     const appConfig = useAppConfig();
     const billing = useEventBilling(eventId);
     const eventModules = useEventModules(eventId);
 
     const step = useMemo(() => {
         if (!appConfig.data || !billing.data || !eventModules.data) return null;
-        return invitationAddonStep(
-            {
-                paidServices: appConfig.data.paidServices,
-                platformModules: appConfig.data.modules,
-                planTiers: appConfig.data.planTiers,
-                billing: billing.data,
-                eventModules: eventModules.data,
-            },
-            showsRsvpSection(document),
-        );
-    }, [appConfig.data, billing.data, document, eventModules.data]);
+        return invitationAddonStep({
+            paidServices: appConfig.data.paidServices,
+            platformModules: appConfig.data.modules,
+            planTiers: appConfig.data.planTiers,
+            billing: billing.data,
+            eventModules: eventModules.data,
+        });
+    }, [appConfig.data, billing.data, eventModules.data]);
 
     return {
         isLoading: appConfig.isLoading || billing.isLoading || eventModules.isLoading,
@@ -97,8 +92,8 @@ function useSettledValue<T>(value: T, settled: boolean): T {
 }
 
 /**
- * The step's choices and payment. A live event pays for the add-ons on their own; a draft opts
- * into them and pays with its plan. Paying brings the host back to the editor, which publishes.
+ * The step's payment. A live event pays for the invitation on its own; a draft opts
+ * into it and pays with its plan. Paying brings the host back to the editor, which publishes.
  */
 export function useInvitationAddonCheckout({
     eventId,
@@ -116,14 +111,13 @@ export function useInvitationAddonCheckout({
     const toErrorMessage = useApiErrorMessage();
     const isDraft = step.mode === 'draft';
     const returnTo = routes.saveMyDateEditorPublish(draftId);
-    // An RSVP a draft already opted into starts ticked: unticking it is the host's own choice.
-    const [rsvpTicked, setRsvpTicked] = useState(step.rsvp?.added ?? false);
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     // The payment page is opening: the sheet stays put until the browser leaves.
     const [isRedirecting, setIsRedirecting] = useState(false);
 
-    const codes = useMemo(() => addonStepCodes(step, rsvpTicked), [rsvpTicked, step]);
+    const { service } = step.saveMyDate;
+    const codes = useMemo(() => [service.code], [service.code]);
     const liveConsent = useWithdrawalConsent();
     const billing = useEventBilling(eventId);
     const addonCheckout = useAddonCheckout(eventId);
@@ -139,19 +133,15 @@ export function useInvitationAddonCheckout({
         }, [addonCheckout]),
     );
 
-    // A live event's server total; the catalogue sum stands in until it answers (no discount applies).
+    // A live event's server total; the catalogue price stands in until it answers (no discount applies).
     const liveQuote = useEventQuote(eventId, isDraft ? null : { kind: 'MODULE_UNLOCK', paidServiceCodes: codes }, !isDraft);
-    const services = useMemo(
-        () => [step.saveMyDate, ...(step.rsvp ? [step.rsvp] : [])].map((offer) => offer.service).filter((service) => codes.includes(service.code)),
-        [codes, step],
-    );
     const draftTotalMinor = useSettledValue(
-        isDraft ? draftAddonStepTotalMinor(step, rsvpTicked, draftCheckout.breakdown?.totalMinor ?? null) : null,
+        isDraft ? draftAddonStepTotalMinor(step, draftCheckout.breakdown?.totalMinor ?? null) : null,
         !billing.isFetching && !draftCheckout.isQuoteFetching,
     );
-    const totalMinor = isDraft ? draftTotalMinor : (liveQuote.data?.totalMinor ?? featureAddonsTotalMinor(services));
-    const currency = (isDraft ? draftCheckout.breakdown?.currency : liveQuote.data?.currency) ?? step.saveMyDate.service.priceCurrency;
-    // The plan and the draft's other add-ons, listed above the step's own.
+    const totalMinor = isDraft ? draftTotalMinor : (liveQuote.data?.totalMinor ?? service.priceAmountMinor);
+    const currency = (isDraft ? draftCheckout.breakdown?.currency : liveQuote.data?.currency) ?? service.priceCurrency;
+    // The plan and the draft's other add-ons, listed above the invitation.
     const draftItems = useMemo(
         () => (isDraft && draftCheckout.breakdown ? draftQuoteOtherItems(draftCheckout.breakdown, step) : null),
         [draftCheckout.breakdown, isDraft, step],
@@ -160,8 +150,7 @@ export function useInvitationAddonCheckout({
     const isPending = isSaving || isRedirecting || addonCheckout.isPending || draftCheckout.isPending;
     useEffect(() => onPendingChange?.(isPending), [isPending, onPendingChange]);
     // A draft pays only a priced activation: a passed start or a failed quote can't be paid.
-    const draftPayable =
-        totalMinor !== null && !draftCheckout.startPassed && !draftCheckout.quoteError && draftCheckout.partnerBranding.satisfied;
+    const draftPayable = totalMinor !== null && !draftCheckout.startPassed && !draftCheckout.quoteError && draftCheckout.partnerBranding.satisfied;
     const canSubmit = consent.consentSatisfied && Boolean(consent.termsVersion) && (!isDraft || draftPayable) && !isPending;
 
     const refreshOffers = useCallback(() => {
@@ -208,7 +197,7 @@ export function useInvitationAddonCheckout({
     // can't open after all, the opt-ins go back as they were. The step stays busy until then, so a
     // second tap can't pay while the rollback is still taking an add-on back out.
     const payDraft = useCallback(async () => {
-        const { add, remove } = draftAddonChanges(step, rsvpTicked);
+        const { add, remove } = draftAddonChanges(step);
         const applied = { added: [] as string[], removed: [] as string[] };
         let opened = false;
         setIsSaving(true);
@@ -236,7 +225,7 @@ export function useInvitationAddonCheckout({
             refreshOffers();
         }
         setIsSaving(false);
-    }, [addAddon, draftCheckout, refreshOffers, removeAddon, rollBack, rsvpTicked, step, toErrorMessage]);
+    }, [addAddon, draftCheckout, refreshOffers, removeAddon, rollBack, step, toErrorMessage]);
 
     const submit = useCallback(
         (event: SubmitEvent<HTMLFormElement>) => {
@@ -248,15 +237,8 @@ export function useInvitationAddonCheckout({
         [canSubmit, isDraft, payDraft, payLive],
     );
 
-    const handleRsvpChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        setError(null);
-        setRsvpTicked(event.currentTarget.checked);
-    }, []);
-
     return {
         step,
-        rsvpTicked,
-        handleRsvpChange,
         draftItems,
         totalMinor,
         currency,

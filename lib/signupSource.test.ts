@@ -114,6 +114,9 @@ describe('isLandingPath', () => {
         expect(isLandingPath('/for-business')).toBe(true);
         expect(isLandingPath('/qr-code-for-wedding-photos')).toBe(true);
         expect(isLandingPath('/el/qr-code-gamou')).toBe(true);
+        expect(isLandingPath('/digital-invitations')).toBe(true);
+        expect(isLandingPath('/social-feed')).toBe(true);
+        expect(isLandingPath('/qr-photo-sharing')).toBe(true);
         expect(isLandingPath('/el')).toBe(true);
         expect(isLandingPath('/el/wedding')).toBe(true);
         // English occasion pages sit at the top level, without a locale.

@@ -3,76 +3,67 @@
 import { useTranslations } from 'next-intl';
 
 import { FeedActionIcon } from '@/components/feed/quickActions/FeedActionIcon';
-import { QuickActionTile } from '@/components/feed/quickActions/QuickActionTile';
+import { QuickActionButton } from '@/components/feed/quickActions/QuickActionButton';
 import { VendorToolIcon } from '@/components/vendors/VendorToolIcon';
-import { type FeedQuickAction, useFeedQuickActions } from '@/hooks/useFeedQuickActions';
+import type { FeedQuickAction } from '@/hooks/useFeedQuickActions';
 import { useScrollEdges } from '@/hooks/useScrollEdges';
-import { useVendorQuickActions } from '@/hooks/useVendorQuickActions';
 import { handleAnnouncementLinkClick } from '@/lib/announcementComposer';
-import type { EventDetailResponseDto } from '@/lib/api/types';
 import { edgeFadeMask } from '@/lib/feedQuickActions';
+import { cn } from '@/lib/utils';
+import type { VendorQuickAction } from '@/lib/vendors';
 
-// The feed's quick actions, under the composer. A vendor gets their own tools first, in the same row.
-export function FeedQuickActions({ event, isHost }: { event: EventDetailResponseDto; isHost: boolean }) {
+type FeedQuickActionsProps = {
+    // A vendor's own tools, first in the row; empty for everyone else.
+    tools: VendorQuickAction[];
+    actions: FeedQuickAction[];
+    // Alone in the bar they spread over it; beside the countdown they sit at its right end.
+    spread: boolean;
+};
+
+// The feed's quick actions. A row longer than its room scrolls sideways, and an edge with more icons past it fades out.
+export function FeedQuickActions({ tools, actions, spread }: FeedQuickActionsProps) {
     const t = useTranslations('Vendors');
     const tFeed = useTranslations('FeedQuickActions');
-    const actions = useFeedQuickActions(event);
-    const vendorActions = useVendorQuickActions(event.id, isHost);
     const { track, before, after } = useScrollEdges<HTMLUListElement>();
     const mask = edgeFadeMask({ before, after });
 
-    if (vendorActions.length === 0) {
-        if (actions.length === 0) return null;
-        return (
-            // At most five, so they always fit one row: spread evenly whatever the count.
-            <ul className="mt-3 flex justify-evenly px-2">
-                {actions.map((action) => (
-                    <FeedActionItem key={action.key} action={action} />
-                ))}
-            </ul>
-        );
-    }
-
     return (
-        // A vendor's row is longer than a phone screen: it scrolls sideways, and an edge with more tiles past it fades out.
         <ul
             ref={track}
-            className="mt-3 no-scrollbar flex items-start gap-1 overflow-x-auto px-2"
+            // Auto margins, not justify-*: a row that overflows still scrolls from its first icon.
+            className={cn(
+                'no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto pr-3.5 sm:gap-2',
+                spread ? '*:mx-auto' : '[&>li:first-child]:ml-auto',
+            )}
             style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         >
             {/* Vendor tools: the feed's tile says just RSVP */}
-            {vendorActions.map((action) => (
-                <li key={action.key} className="shrink-0">
-                    <QuickActionTile
-                        icon={<VendorToolIcon tool={action.key} />}
-                        label={action.key === 'rsvpReport' ? tFeed('rsvpReport') : t(`quickActions.${action.key}`)}
-                        href={action.href}
+            {tools.map((tool) => (
+                <li key={tool.key} className="shrink-0">
+                    <QuickActionButton
+                        icon={<VendorToolIcon tool={tool.key} size="bar" />}
+                        label={tool.key === 'rsvpReport' ? tFeed('rsvpReport') : t(`quickActions.${tool.key}`)}
+                        href={tool.href}
                         // On the feed, Announcement opens the composer in place.
-                        onLinkClick={action.key === 'announcement' ? handleAnnouncementLinkClick : undefined}
+                        onLinkClick={tool.key === 'announcement' ? handleAnnouncementLinkClick : undefined}
                     />
                 </li>
             ))}
 
             {/* Divider */}
-            {actions.length > 0 && <li aria-hidden="true" className="mx-1.5 mt-3 h-10 w-px shrink-0 bg-border" />}
+            {tools.length > 0 && actions.length > 0 && <li aria-hidden="true" className="h-8 w-px shrink-0 bg-border" />}
 
             {/* Quick actions */}
             {actions.map((action) => (
-                <FeedActionItem key={action.key} action={action} />
+                <li key={action.key} className="shrink-0">
+                    <QuickActionButton
+                        icon={<FeedActionIcon action={action.key} done={action.done} />}
+                        label={action.label}
+                        href={action.href}
+                        onClick={action.onClick}
+                    />
+                </li>
             ))}
         </ul>
-    );
-}
-
-function FeedActionItem({ action }: { action: FeedQuickAction }) {
-    return (
-        <li className="shrink-0">
-            <QuickActionTile
-                icon={<FeedActionIcon action={action.key} done={action.done} />}
-                label={action.label}
-                href={action.href}
-                onClick={action.onClick}
-            />
-        </li>
     );
 }

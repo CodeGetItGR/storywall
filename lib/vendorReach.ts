@@ -1,5 +1,11 @@
 import type { VendorReachDto } from '@/lib/api/types';
 
+// Here, not in the hook, so a server page can seed them.
+// Not under vendorKeys.me: a vendor patch invalidates `me` and must not refetch the reach.
+export const vendorReachKeys = {
+    me: (eventId: string) => ['events', eventId, 'vendors', 'reach'] as const,
+};
+
 export type ReachTileKey = 'guests' | 'proViewers' | 'proViews' | 'postViewers' | 'reactions' | 'comments' | 'listTaps' | 'partnerCardTaps';
 
 export interface ReachTile {

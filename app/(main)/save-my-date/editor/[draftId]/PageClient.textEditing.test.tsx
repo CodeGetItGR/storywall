@@ -189,8 +189,10 @@ describe('Invitation editor: texts', { timeout: EDITOR_FLOW_TIMEOUT_MS }, () => 
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(canvasText(BABY_MESSAGE)).toHaveAccessibleName('Empty text');
-        expect(canvasText(BABY_MESSAGE)).toHaveTextContent(/^$/);
+        // The emptied text shows the host its hint, grey, in place of the words (KAN-294).
+        const hint = en.SectionStart.hints.babyMessage;
+        expect(canvasText(BABY_MESSAGE)).toHaveAccessibleName(hint);
+        expect(canvasText(BABY_MESSAGE)?.querySelector('.smd-text-hint')).toHaveTextContent(hint);
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
         expect(canvasText(BABY_MESSAGE)).toHaveTextContent('Σας περιμένουμε!');

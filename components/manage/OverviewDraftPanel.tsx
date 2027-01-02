@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CalendarClock, Clock3, Receipt } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clock3, Pencil, Receipt } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 
@@ -18,12 +18,14 @@ import { DraftStartDateModal } from '@/components/manage/DraftStartDateModal';
 import { GiftAccountSetup } from '@/components/manage/GiftAccountSetup';
 import { TargetedSection } from '@/components/manage/TargetedSection';
 import { DurationPicker } from '@/components/plan/DurationPicker';
+import { AppLink } from '@/components/ui/AppLink';
 import { useDraftActivationCheckout } from '@/hooks/useDraftActivationCheckout';
 import { useDraftDuration } from '@/hooks/useDraftDuration';
 import { useDraftEventDetails } from '@/hooks/useDraftEventDetails';
 import { useDraftStartDate } from '@/hooks/useDraftStartDate';
 import { useFlowEvent } from '@/hooks/useFlowEvent';
 import { useLocalizedAppEventTypeCopy } from '@/hooks/useLocalizedAppEventTypeCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import type {
     CoverageOptionResponseDto,
     EventBillingResponseDto,
@@ -33,9 +35,12 @@ import type {
 } from '@/lib/api/types';
 import { formatMoney, formatOptionalMoney } from '@/lib/billing';
 import { focusFirstUncheckedBox } from '@/lib/createEventSteps';
+import { draftInvitationReturnPath } from '@/lib/draftInvitation';
 import { trackFlow } from '@/lib/flowTracking';
 import { GIFT_ACCOUNT_SECTION_ID } from '@/lib/manageSectionTargets';
 import { getOptionPriceDetails } from '@/lib/planTiers';
+import { routes } from '@/lib/routes';
+import { planProduct } from '@/lib/site/products';
 
 // Shown where a price can't be worked out yet (the draft's duration is off sale).
 const UNKNOWN_AMOUNT = '—';
@@ -48,7 +53,7 @@ export function OverviewDraftPanel({
     eventType,
     startAt,
     endAt,
-    asksStartDate,
+    asksVenue,
     projectedCoverage,
     currentPlan,
     currentOption,
@@ -58,9 +63,11 @@ export function OverviewDraftPanel({
     canPurchase,
     currency,
     selectedAddons,
+    sellsAddons,
     activationTotal,
     wishlistAvailable,
     cancelledCheckout,
+    designsInvitation,
     themeSection,
 }: {
     eventId: string;
@@ -68,8 +75,8 @@ export function OverviewDraftPanel({
     eventType: EventTypeConvention;
     startAt: string | null;
     endAt: string | null;
-    // A lite draft is paid for without a date, and has none to move.
-    asksStartDate: boolean;
+    // Whether a missing date is asked for together with the place: only an event that takes guests needs one.
+    asksVenue: boolean;
     projectedCoverage: ProjectedCoverageDto | null;
     currentPlan: PlanTierResponseDto | undefined;
     // The draft's duration while it is on sale; null once it was retired.
@@ -81,9 +88,13 @@ export function OverviewDraftPanel({
     canPurchase: boolean;
     currency: string;
     selectedAddons: EventBillingResponseDto['addons'];
+    // The plan has paid add-ons this draft can add or remove.
+    sellsAddons: boolean;
     activationTotal: number | null;
     wishlistAvailable: boolean;
     cancelledCheckout: boolean;
+    // The invitation can be designed before paying: a link to it, and paying comes back to it.
+    designsInvitation: boolean;
     // The theme picker. It saves on its own and renders nothing when the plan has no themes.
     themeSection?: ReactNode;
 }) {
@@ -91,24 +102,30 @@ export function OverviewDraftPanel({
     const tCreate = useTranslations('CreateEventPage');
     const tCheckoutReview = useTranslations('CheckoutReviewPage');
     const tBilling = useTranslations('EventPlanSettingsPage');
+    const planName = usePlanName();
     const locale = useLocale();
     const eventTypeCopy = useLocalizedAppEventTypeCopy();
-    const canPay = !asksStartDate || Boolean(startAt);
+    // No plan is sold without a date: the server refuses to price or take payment for a draft that has none.
+    const canPay = Boolean(startAt);
     const planActivation = currentPlan && currentOption ? getOptionPriceDetails(currentPlan, currentOption) : null;
 
     const duration = useDraftDuration({
         eventId,
         options: durationOptions,
         currentOptionId: savedOptionId,
-        startAt: asksStartDate ? startAt : null,
+        startAt,
     });
     // Checkout needs the main host, a duration on sale that covers the start, and no duration save in flight.
     const canCheckout = canPurchase && Boolean(currentOption) && !duration.isSaving && !duration.selectedTooShort;
     // Only quoted once there is a start date too.
     const { consent, partnerBranding, collaborationPreview, breakdown, handleCollaborationPreviewChange, submit, error, startPassed, isPending } =
-        useDraftActivationCheckout(eventId, { quoteEnabled: canPay && canCheckout, startAt });
+        useDraftActivationCheckout(eventId, {
+            quoteEnabled: canPay && canCheckout,
+            startAt,
+            returnTo: designsInvitation ? draftInvitationReturnPath(eventId) : undefined,
+        });
     const startDate = useDraftStartDate(eventId, { startAt, endAt, coverageEndsAt: projectedCoverage?.coverageEndsAt ?? null });
-    const eventDetails = useDraftEventDetails(eventId, { hostingMonths: currentOption?.months });
+    const eventDetails = useDraftEventDetails(eventId, { hostingMonths: currentOption?.months, asksVenue });
     const consentReady = consent.consentSatisfied && partnerBranding.satisfied;
     const showConsent = useCallback(() => {
         trackFlow({ name: 'Consent Hint', from: 'draft' });
@@ -159,6 +176,17 @@ export function OverviewDraftPanel({
                     </div>
                 )}
 
+                {/* Invitation */}
+                {designsInvitation && (
+                    <AppLink
+                        href={routes.events.feed(eventId)}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-ink focus-ring transition-colors hover:bg-surface-muted sm:self-start"
+                    >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        {t('draft.designInvitation')}
+                    </AppLink>
+                )}
+
                 {/* Event summary */}
                 <div className="border-t border-border/70 pt-5">
                     <ActivationEventSummary eventTitle={eventTitle} eventTypeName={eventTypeCopy(eventType).name} startAt={startAt} />
@@ -180,7 +208,7 @@ export function OverviewDraftPanel({
                     <div className="mt-3 divide-y divide-border/70">
                         {currentPlan && (
                             <EventOverviewPriceRow
-                                label={currentPlan.name}
+                                label={planName(currentPlan)}
                                 detail={tCreate('overview.planActivation')}
                                 amount={breakdown ? '' : planActivation && formatMoney(locale, planActivation.amountMinor, planActivation.currency)}
                                 fallback={currentOption ? tCreate('payment.noCharge') : UNKNOWN_AMOUNT}
@@ -243,6 +271,16 @@ export function OverviewDraftPanel({
                             <PriceBreakdownSummary breakdown={breakdown} showTotal={false} />
                         </div>
                     )}
+
+                    {/* Paid add-ons: like buying, only the main host may */}
+                    {sellsAddons && canPurchase && (
+                        <AppLink
+                            href={routes.events.settingsAddons(eventId)}
+                            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline underline-offset-2"
+                        >
+                            {tBilling('addons.manageTitle')}
+                        </AppLink>
+                    )}
                 </section>
 
                 {/* Collaboration code: a preview prices one duration, so a new pick starts it over */}
@@ -257,7 +295,12 @@ export function OverviewDraftPanel({
                 )}
 
                 {/* Activation disclosures */}
-                {canPay && <ActivationDisclosures projectedCoverage={projectedCoverage} hasEventDate={asksStartDate} />}
+                {canPay && (
+                    <ActivationDisclosures
+                        projectedCoverage={projectedCoverage}
+                        invitationOnly={currentPlan !== undefined && planProduct(currentPlan) === 'INVITATION'}
+                    />
+                )}
 
                 {/* Gift account: like buying, only the main host may set it (4019 otherwise) */}
                 {wishlistAvailable && canPurchase && (
@@ -313,9 +356,9 @@ export function OverviewDraftPanel({
             </div>
 
             {/* Move the date */}
-            {asksStartDate && startAt && <DraftStartDateModal date={startDate} eventType={eventType} />}
+            {startAt && <DraftStartDateModal date={startDate} eventType={eventType} />}
 
-            {/* Add the date and place */}
+            {/* Add the date, and the place when it is needed */}
             {!canPay && <DraftEventDetailsModal details={eventDetails} eventType={eventType} />}
         </div>
     );

@@ -31,7 +31,7 @@ vi.mock('@/hooks/useModuleCopy', () => {
     };
 });
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
-vi.mock('next/image', () => ({ default: () => null }));
+vi.mock('next/image', () => ({ default: ({ alt, className }: { alt: string; className?: string }) => <span role="img" aria-label={alt} className={className} /> }));
 // BackButton steps back through the router when the previous page is in the app.
 vi.mock('next/navigation', () => ({ usePathname: () => '/events/event-1', useRouter: () => ({ back: vi.fn() }) }));
 vi.mock('@/hooks/useAppConfig', () => ({ useAppConfig: () => ({ data: { reportTargetTypes: [], modules: [], contentLimits: {} } }) }));
@@ -97,6 +97,13 @@ describe('Wishbook for a guest', () => {
         // The open sheet hides the page behind it, so its textarea is the only one left.
         const sheet = screen.getByRole('dialog', { name: 'editTitle' });
         expect((within(sheet).getByRole('textbox', { name: 'messageAriaLabel' }) as HTMLTextAreaElement).value).toBe('My own wish');
+    });
+
+    it('keeps the header picture small on phones, so the form fits above the phone bar (KAN-320)', () => {
+        render(<WishbookPage />);
+        const art = screen.getByTestId('wishbook-header-art');
+        expect(art).toHaveClass('pt-3', 'sm:pt-8');
+        expect(within(art).getByRole('img')).toHaveClass('size-16', 'sm:size-24');
     });
 
     it('keeps the wishes read-only once the event stops taking changes', () => {

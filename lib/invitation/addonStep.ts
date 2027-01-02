@@ -1,4 +1,5 @@
 import type {
+    CoverageOptionResponseDto,
     EventBillingResponseDto,
     EventDetailResponseDto,
     EventMemberResponseDto,
@@ -11,61 +12,53 @@ import type {
 } from '@/lib/api/types';
 import { isPrimaryHost } from '@/lib/eventLifecycle';
 import { type FeatureAddonMode, featureAddonMode, type FeatureAddonOffer, featureAddonOffers } from '@/lib/featureAddons';
-import type { InvitationDocument } from '@/lib/invitation/document';
-import { scopedPlans } from '@/lib/planTiers';
+import { eventOwnPlan } from '@/lib/ownPlan';
+import { getOptionPriceDetails } from '@/lib/planTiers';
 import { withdrawalPurchaseBlocks } from '@/lib/priceBreakdown';
 import { SAVE_MY_DATE_MODULE_KEY } from '@/lib/saveMyDateRelease';
 
 const RSVP_MODULE_KEY = 'rsvp';
 
-// Publish's add-on step (KAN-82): Save my date, always included, and RSVP when the invitation asks for replies.
+// Publish's add-on step (KAN-82): the invitation, which brings RSVP with it.
 export type InvitationAddonStep = {
     mode: Exclude<FeatureAddonMode, null>;
     saveMyDate: FeatureAddonOffer;
-    rsvp: FeatureAddonOffer | null;
+    // An RSVP a draft opted into earlier. It comes off, so it isn't paid for twice.
+    draftRsvp: PaidServiceResponseDto | null;
 };
-
-// Whether the invitation shows its RSVP section.
-export function showsRsvpSection(document: InvitationDocument): boolean {
-    return document.sections.some((section) => section.type === RSVP_MODULE_KEY && section.visible);
-}
-
-export function eventPlan(planTiers: PlanTierResponseDto[], planTierCode: string | null | undefined): PlanTierResponseDto | null {
-    return scopedPlans(planTiers, 'EVENT').find((plan) => plan.code === planTierCode) ?? null;
-}
 
 type AddonStepSources = {
     paidServices: PaidServiceResponseDto[];
     platformModules: PlatformModuleResponseDto[];
     planTiers: PlanTierResponseDto[];
-    billing: Pick<EventBillingResponseDto, 'eventStatus' | 'planTierCode' | 'addons' | 'orders'>;
+    billing: Pick<EventBillingResponseDto, 'eventStatus' | 'planTierCode' | 'plan' | 'addons' | 'orders'>;
     eventModules: EventModuleResponseDto[];
 };
 
 /**
  * The step for this event, or null when its plan sells no Save my date add-on (or the event already
- * has the invitation). RSVP joins only when the invitation shows an RSVP section and the event lacks it.
+ * has the invitation).
  */
-export function invitationAddonStep(sources: AddonStepSources, showsRsvp: boolean): InvitationAddonStep | null {
+export function invitationAddonStep(sources: AddonStepSources): InvitationAddonStep | null {
     const mode = featureAddonMode(sources.billing.eventStatus);
     if (!mode) return null;
     const offers = featureAddonOffers({
         paidServices: sources.paidServices,
         platformModules: sources.platformModules,
-        plan: eventPlan(sources.planTiers, sources.billing.planTierCode),
+        plan: eventOwnPlan(sources.planTiers, sources.billing),
         eventModules: sources.eventModules,
         ownedAddons: sources.billing.addons,
         mode,
     });
-    const saveMyDate = offers.find((offer) => offer.service.grantsModuleKey === SAVE_MY_DATE_MODULE_KEY);
+    const saveMyDate = offers.find((offer) => !offer.retired && offer.service.grantsModuleKey === SAVE_MY_DATE_MODULE_KEY);
     if (!saveMyDate) return null;
-    const rsvp = showsRsvp ? (offers.find((offer) => offer.service.grantsModuleKey === RSVP_MODULE_KEY) ?? null) : null;
-    return { mode, saveMyDate, rsvp };
+    const draftRsvp = offers.find((offer) => offer.added && offer.service.grantsModuleKey === RSVP_MODULE_KEY)?.service ?? null;
+    return { mode, saveMyDate, draftRsvp };
 }
 
 // Whether Publish shows the add-on step: an add-on is sold, and buying isn't paused by a withdrawal.
 export function opensInvitationAddonStep(sources: AddonStepSources & { withdrawals: WithdrawalResponseDto[] }): boolean {
-    const step = invitationAddonStep(sources, false);
+    const step = invitationAddonStep(sources);
     if (!step) return false;
     return step.mode === 'draft' || !withdrawalPurchaseBlocks(sources.withdrawals, sources.billing.orders).storageBlocked;
 }
@@ -77,37 +70,43 @@ export function isPrimaryHostOf(eventId: string, memberships: EventMemberRespons
 }
 
 /**
- * A draft's activation quote without the step's own add-ons, which the step lists as choices:
+ * A draft's activation quote without the invitation, which the step lists itself, and the RSVP it brings:
  * the plan and any other add-on the draft already opted into.
  */
 export function draftQuoteOtherItems(breakdown: PriceBreakdown, step: InvitationAddonStep): PriceBreakdown {
-    const stepCodes = new Set([step.saveMyDate.service.code, ...(step.rsvp ? [step.rsvp.service.code] : [])]);
+    const stepCodes = new Set([step.saveMyDate.service.code, step.draftRsvp?.code]);
     return { ...breakdown, items: breakdown.items.filter((item) => !item.paidServiceCode || !stepCodes.has(item.paidServiceCode)) };
 }
 
-// The add-on codes the host keeps: Save my date always, RSVP when ticked.
-export function addonStepCodes(step: InvitationAddonStep, rsvpTicked: boolean): string[] {
-    return [step.saveMyDate.service.code, ...(step.rsvp && rsvpTicked ? [step.rsvp.service.code] : [])];
-}
-
 // A draft's opt-ins to change before its activation payment.
-export function draftAddonChanges(step: InvitationAddonStep, rsvpTicked: boolean): { add: string[]; remove: string[] } {
-    const offers = [step.saveMyDate, ...(step.rsvp ? [step.rsvp] : [])];
-    const kept = new Set(addonStepCodes(step, rsvpTicked));
-    return {
-        add: offers.filter((offer) => !offer.added && kept.has(offer.service.code)).map((offer) => offer.service.code),
-        remove: offers.filter((offer) => offer.added && !kept.has(offer.service.code)).map((offer) => offer.service.code),
-    };
+export function draftAddonChanges({ saveMyDate, draftRsvp }: InvitationAddonStep): { add: string[]; remove: string[] } {
+    return { add: saveMyDate.added ? [] : [saveMyDate.service.code], remove: draftRsvp ? [draftRsvp.code] : [] };
 }
 
 /**
  * A draft's total: its activation quote (plan and the add-ons already opted into) with the step's
  * pending changes at catalogue price, which no discount touches. Null until the quote answers.
  */
-export function draftAddonStepTotalMinor(step: InvitationAddonStep, rsvpTicked: boolean, activationTotalMinor: number | null): number | null {
+export function draftAddonStepTotalMinor({ saveMyDate, draftRsvp }: InvitationAddonStep, activationTotalMinor: number | null): number | null {
     if (activationTotalMinor === null) return null;
-    const { add, remove } = draftAddonChanges(step, rsvpTicked);
-    const offers = [step.saveMyDate, ...(step.rsvp ? [step.rsvp] : [])];
-    const price = (code: string) => offers.find((offer) => offer.service.code === code)?.service.priceAmountMinor ?? 0;
-    return activationTotalMinor + add.reduce((sum, code) => sum + price(code), 0) - remove.reduce((sum, code) => sum + price(code), 0);
+    const added = saveMyDate.added ? 0 : saveMyDate.service.priceAmountMinor;
+    return activationTotalMinor + added - (draftRsvp?.priceAmountMinor ?? 0);
+}
+
+// What a retry changes on the made event: the opt-ins it still lacks, and those the host has since dropped.
+export function retryAddonChanges(chosen: string[], applied: string[]): { add: string[]; remove: string[] } {
+    return { add: chosen.filter((code) => !applied.includes(code)), remove: applied.filter((code) => !chosen.includes(code)) };
+}
+
+// A new event's total before it is made, from the prices its cards show: the chosen length after the
+// plan's promotion, plus the invitation when the plan sells it as an add-on. None when a price is missing or in another currency.
+export function invitationPlanTotal(
+    plan: PlanTierResponseDto | null | undefined,
+    option: CoverageOptionResponseDto | null | undefined,
+    addon: PaidServiceResponseDto | null,
+): { amountMinor: number; currency: string } | null {
+    const price = plan && option ? getOptionPriceDetails(plan, option) : null;
+    if (!price) return null;
+    if (addon && addon.priceCurrency !== price.currency) return null;
+    return { amountMinor: price.amountMinor + (addon?.priceAmountMinor ?? 0), currency: price.currency };
 }

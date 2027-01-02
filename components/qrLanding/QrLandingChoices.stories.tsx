@@ -10,8 +10,6 @@ const meta = {
         eventId: 'evt-story',
         onChoose: fn(),
         plan: { choices: ['join', 'upload', 'wish'], joinInviteToken: 'inv-story', uploadToken: 'up-story', wishToken: 'wish-story', invitationSlug: null },
-        coverSrc: '/landing/couple-cheering-with-guests-under-lit-arch-at-night.webp',
-        eventTitle: 'Maria & Nikos',
         isSignedIn: false,
         details: { when: 'Sat, Nov 28, 2026, 6:30 PM', where: 'Agios Nikolaos, Kifisia' },
     },
@@ -29,11 +27,6 @@ type Story = StoryObj<typeof meta>;
 
 // A guest scans the event's code.
 export const Guest: Story = {};
-
-// An event without a cover: the preview's banner falls back to the brand gradient.
-export const GuestWithoutCover: Story = {
-    args: { coverSrc: null },
-};
 
 // An event with a date but no place.
 export const GuestWithoutPlace: Story = {

@@ -47,6 +47,7 @@ vi.mock('@/hooks/useAppConfig', () => ({
                 { code: 'QR', name: 'QR', scope: 'EVENT', sortOrder: 0, priceCurrency: 'EUR' },
                 { code: 'BUNDLE', name: 'Bundle', scope: 'EVENT', sortOrder: 1, priceCurrency: 'EUR' },
                 { code: 'START', name: 'Start', scope: 'EVENT', sortOrder: 2, priceCurrency: 'EUR' },
+                { code: 'INVITE', name: 'Invite', scope: 'EVENT', sortOrder: 3, priceCurrency: 'EUR' },
             ],
             paidServices: [],
             withdrawal: { termsVersion: '2026-09-25' },
@@ -75,6 +76,13 @@ vi.mock('@/hooks/useBilling', () => {
             data: [
                 { planTierCode: 'BUNDLE', planTierName: 'Bundle', currency: 'EUR', requirements: { needsSchedule: false }, options: [option] },
                 { planTierCode: 'START', planTierName: 'Start', currency: 'EUR', requirements: { needsSchedule: true }, options: [option] },
+                {
+                    planTierCode: 'INVITE',
+                    planTierName: 'Invite',
+                    currency: 'EUR',
+                    requirements: { needsSchedule: true, needsVenue: false },
+                    options: [option],
+                },
             ],
         }),
         useUpgradeCheckout: () => ({ ...idle, mutateAsync: mocks.upgradeMutate }),
@@ -201,6 +209,27 @@ describe('CheckoutReviewBoundary — date and place on an upgrade', () => {
             locationAddress: 'Main 1',
         });
         expect(mocks.navigateToCheckout).toHaveBeenCalledOnce();
+    });
+
+    it('asks for the date alone when the new plan needs no place, and sends only that', async () => {
+        mocks.search = 'intent=upgrade&code=INVITE';
+        remember();
+        render(<CheckoutReviewBoundary />);
+
+        expect(screen.getByRole('heading', { name: 'eventDate' })).toBeTruthy();
+        expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('date')]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'continueToOverview' }));
+        expect(screen.queryByText('Hall')).toBeNull();
+        expect(screen.queryByText('locationName')).toBeNull();
+
+        pay();
+
+        await waitFor(() => expect(mocks.upgradeMutate).toHaveBeenCalledOnce());
+        expect(mocks.upgradeMutate.mock.calls[0][0].details).toEqual({
+            startAt: new Date('2029-06-01T18:00').toISOString(),
+            timezone: getSupportedTimezones()[0],
+        });
     });
 
     it('goes back to the details to change them', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isAccountRole } from '@/lib/accountRole';
 import {
@@ -49,18 +49,22 @@ describe('admin console access', () => {
 });
 
 describe('Save my date admin access', () => {
-    it('is for admins, where Save my date shows', () => {
-        expect(canUseSaveMyDateAdmin('ADMIN', true)).toBe(true);
-        expect(canUseSaveMyDateAdmin('MARKETING', true)).toBe(false);
-        expect(canUseSaveMyDateAdmin('USER', true)).toBe(false);
-        expect(canUseSaveMyDateAdmin(null, true)).toBe(false);
-        expect(canUseSaveMyDateAdmin('ADMIN', false)).toBe(false);
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('is for admins only, on the production site too', () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
+        expect(canUseSaveMyDateAdmin('ADMIN')).toBe(true);
+        expect(canUseSaveMyDateAdmin('MARKETING')).toBe(false);
+        expect(canUseSaveMyDateAdmin('USER')).toBe(false);
+        expect(canUseSaveMyDateAdmin(null)).toBe(false);
     });
 
     it("sends the console's old themes link to the Save my date page", () => {
-        expect(movedSaveMyDateHashTarget('ADMIN', '#save-my-date-themes', true)).toBe('/admin/save-my-date/themes');
-        expect(movedSaveMyDateHashTarget('ADMIN', '#theme-fonts', true)).toBeNull();
-        expect(movedSaveMyDateHashTarget('MARKETING', '#save-my-date-themes', true)).toBeNull();
-        expect(movedSaveMyDateHashTarget('ADMIN', '#save-my-date-themes', false)).toBeNull();
+        expect(movedSaveMyDateHashTarget('ADMIN', '#save-my-date-themes')).toBe('/admin/save-my-date/themes');
+        expect(movedSaveMyDateHashTarget('ADMIN', '#theme-fonts')).toBeNull();
+        expect(movedSaveMyDateHashTarget('MARKETING', '#save-my-date-themes')).toBeNull();
     });
 });

@@ -23,11 +23,16 @@ export interface QrLandingPlan {
     wishToken: string | null;
     // The published invitation's link name, while guests can open it.
     invitationSlug: string | null;
+    // Where See the invitation leads on a join link while the customizable feed is out (KAN-332): the link's
+    // signed-out feed, which is the invitation now. Missing elsewhere: the published invitation, as before.
+    invitationFeedPath?: string;
 }
 
 export interface QrLandingVisitor {
     isMember: boolean;
     hasWishbook: boolean;
+    // The join link's signed-out feed, while FEED_EDITOR_LAUNCHED is on for this site (KAN-332).
+    invitationFeedPath?: string | null;
 }
 
 const NO_PLAN: QrLandingPlan = { choices: [], joinInviteToken: null, uploadToken: null, wishToken: null, invitationSlug: null };
@@ -49,18 +54,23 @@ export function qrLandingPlan(resolution: QrLinkResolutionDto | null | undefined
     if (visitor.isMember) choices.push('open');
     else if (joinInviteToken) choices.push('join');
     const invitationSlug = resolution.invitationSlug ?? null;
-    if (invitationSlug) choices.push('invitation');
+    // The signed-out feed opens only from a join link. A member who opens it goes on to their own feed.
+    const feedPath = resolution.targetType === 'EVENT_JOIN' ? visitor.invitationFeedPath : null;
+    // With nothing published, the feed is the invitation. A member already gets it from Open the event.
+    const offersInvitation = Boolean(invitationSlug) || Boolean(resolution.offersInvitation && feedPath && !visitor.isMember);
+    if (offersInvitation) choices.push('invitation');
     if (uploadToken) choices.push('upload');
     if (visitor.isMember && visitor.hasWishbook) choices.push('wishbook');
     else if (wishToken) choices.push('wish');
 
-    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug };
+    const invitationFeedPath = offersInvitation ? feedPath : null;
+    return { choices, joinInviteToken, uploadToken, wishToken, invitationSlug, ...(invitationFeedPath ? { invitationFeedPath } : {}) };
 }
 
-// The choice that opens the event gets the big card with the feed preview (KAN-213); the rest are rows above it.
-export function splitQrLandingChoices(choices: QrLandingChoice[]): { event: 'join' | 'open' | null; rest: QrLandingChoice[] } {
-    const event = choices.find((choice): choice is 'join' | 'open' => choice === 'join' || choice === 'open') ?? null;
-    return { event, rest: choices.filter((choice) => choice !== event) };
+// The rows in the order the page shows them: joining (or opening) the event comes last, after what needs no account.
+export function qrLandingRows(choices: QrLandingChoice[]): QrLandingChoice[] {
+    const opensEvent = (choice: QrLandingChoice) => choice === 'join' || choice === 'open';
+    return [...choices.filter((choice) => !opensEvent(choice)), ...choices.filter(opensEvent)];
 }
 
 // The intro names joining, photos and a wish, so it shows only when the page offers all three.
@@ -68,31 +78,13 @@ export function showsQrIntro(choices: QrLandingChoice[]): boolean {
     return choices.includes('join') && choices.includes('upload') && choices.includes('wish');
 }
 
-// The sample pictures around the event's own cover in the join card's preview. General celebration shots,
-// so they suit a wedding, a baptism or a birthday alike.
+// Sample pictures for the QR card's feature tiles. General celebration shots, so they suit a wedding,
+// a baptism or a birthday alike.
 export const QR_JOIN_PREVIEW_IMAGES = {
     photos: ['/landing/friends-and-family-celebrating-at-sunset.webp', '/landing/guests-dancing-at-an-elegant-vip-social-party-at-night.webp'],
     post: '/landing/guests-mingling-with-champagne-at-an-elegant-vip-social-party.webp',
-    author: '/landing/wedding/wedding-marquee-avatar-maria.webp',
-    // In the order of the story names (preview.story1..4): Eleni, Nikos, Sofia, Giorgos.
-    stories: [
-        '/landing/wedding/wedding-marquee-avatar-eleni.webp',
-        '/landing/wedding/wedding-marquee-avatar-nikos.webp',
-        '/landing/wedding/wedding-marquee-avatar-sofia.webp',
-        '/landing/wedding/wedding-marquee-avatar-giorgos.webp',
-    ],
+    stories: ['/landing/wedding/wedding-marquee-avatar-eleni.webp'],
 } as const;
-
-// The phone preview's countdown: fixed sample numbers, with their unit keys under QrCodePage.preview.
-export const QR_JOIN_PREVIEW_COUNTDOWN = [
-    { value: 265, unit: 'days' },
-    { value: 17, unit: 'hours' },
-    { value: 54, unit: 'minutes' },
-    { value: 37, unit: 'seconds' },
-] as const;
-
-// The sample song's vote counts on the preview's song card.
-export const QR_JOIN_PREVIEW_SONG_VOTES = { up: 12, down: 0 } as const;
 
 // The scanned token stands in for 'self', so the plan stays a pure function of the resolution.
 export function resolveQrLandingToken(planToken: string | null, scannedToken: string): string | null {
@@ -104,11 +96,13 @@ export function qrLandingChoiceHref(choice: QrLandingChoice, plan: QrLandingPlan
     if (choice === 'join') return plan.joinInviteToken ? routes.inviteToken(plan.joinInviteToken) : null;
     if (choice === 'open') return eventId ? routes.events.feed(eventId) : null;
     if (choice === 'wishbook') return eventId ? routes.events.tools.wishbook(eventId) : null;
-    if (choice === 'invitation') return plan.invitationSlug ? invitationPublicUrl(SITE_URL, plan.invitationSlug) : null;
+    if (choice === 'invitation') {
+        return plan.invitationFeedPath ?? (plan.invitationSlug ? invitationPublicUrl(SITE_URL, plan.invitationSlug) : null);
+    }
     return null;
 }
 
-// Sign-up and log-in for a guest without an account, straight from the join card: both carry the join
+// Sign-up and log-in for a guest without an account, straight from the join row: both carry the join
 // link's invite, so the guest lands in the event's feed once they are in, without the invite page between.
 export function qrJoinAccountHrefs(plan: QrLandingPlan, eventId: string | null | undefined): { register: string; login: string } | null {
     if (!plan.joinInviteToken) return null;

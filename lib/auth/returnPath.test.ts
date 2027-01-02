@@ -94,6 +94,11 @@ describe('getPostRegisterRedirectPath', () => {
         expect(getPostRegisterRedirectPath('USER', false, link)).toBe(link);
     });
 
+    it('goes back to the design made before the account', () => {
+        expect(getPostRegisterRedirectPath('USER', false, '/try/t-1?create=1&step=account')).toBe('/try/t-1?create=1&step=account');
+        expect(getPostRegisterRedirectPath('USER', false, '/try?design=olive')).toBe('/home');
+    });
+
     it('keeps the admin landing page for an administrator', () => {
         expect(getPostRegisterRedirectPath('ADMIN', false, '/events/new')).toBe('/admin');
         expect(getPostRegisterRedirectPath('ADMIN', false)).toBe('/admin');

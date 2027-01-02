@@ -9,6 +9,8 @@ import { CreateEventWizardMessages } from '@/components/event/create/wizard/Crea
 import { AuthLoadingState } from '@/components/layout/AuthLoadingState';
 import { Modal } from '@/components/ui/modal';
 import { useCreateEventRun } from '@/hooks/useCreateEventRun';
+import { cn } from '@/lib/utils';
+import { useCreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 import { CreateEventFormProvider } from '@/providers/CreateEventFormProvider';
 
 // The wizard over the current page: full screen on phones, a centred window from md up. Its open
@@ -36,6 +38,8 @@ export default function CreateEventDialog({ onClose }: { onClose: () => void }) 
 function CreateEventDialogBody({ onClose }: { onClose: () => void }) {
     const t = useTranslations('CreateEventPage.wizard');
     const run = useCreateEventRun('wizard');
+    // Publishing a design starts on the plan step, which has no photo behind the button.
+    const isOnPhoto = useCreateEventTrialContext() === null;
 
     if (!run.isReady) return <AuthLoadingState />;
     return (
@@ -46,7 +50,10 @@ function CreateEventDialogBody({ onClose }: { onClose: () => void }) {
                         type="button"
                         aria-label={t('close')}
                         onClick={onClose}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/90 text-ink"
+                        className={cn(
+                            'flex size-11 shrink-0 items-center justify-center rounded-full text-ink',
+                            isOnPhoto ? 'bg-white/90' : 'bg-[#fbf1e6]',
+                        )}
                     >
                         <X className="size-5" aria-hidden="true" />
                     </button>

@@ -12,9 +12,9 @@ import {
     useRemoveVendor,
     useResetVendorLink,
     useVendorLinks,
-    vendorKeys,
 } from '@/hooks/useVendors';
 import { ApiError } from '@/lib/api/client';
+import { vendorKeys } from '@/lib/vendors';
 
 const apiGet = vi.fn();
 const apiPost = vi.fn();

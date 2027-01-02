@@ -6,7 +6,7 @@ import { useCallback, useState } from 'react';
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAuth } from '@/hooks/useAuth';
 import { useOAuthSignIn } from '@/hooks/useOAuthSignIn';
-import type { AuthSessionDto, OAuthProviderName } from '@/lib/api/types';
+import type { AuthSessionDto, OAuthProfileName, OAuthProviderName } from '@/lib/api/types';
 import { type AuthEntry, flowErrorCode, trackFlow } from '@/lib/flowTracking';
 
 // The sign-in form (email and password, Google, Apple). The page navigates after sign-in; the
@@ -75,9 +75,9 @@ export function useLoginForm({
     const { handleSignIn } = oauthSignIn;
 
     const handleOAuthSignIn = useCallback(
-        async (provider: OAuthProviderName, idToken: string) => {
+        async (provider: OAuthProviderName, idToken: string, name?: OAuthProfileName) => {
             setError(null);
-            await handleSignIn(provider, idToken);
+            await handleSignIn(provider, idToken, name);
         },
         [handleSignIn],
     );

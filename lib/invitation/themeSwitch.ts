@@ -33,7 +33,7 @@ export type ThemeSwitchPlan = {
 };
 
 // Fields of a section's data that are its look, not its content: they come from the new theme.
-const DESIGN_DATA_KEYS = [
+export const DESIGN_DATA_KEYS = [
     'decoration',
     'displayStyle',
     'desktopColumns',

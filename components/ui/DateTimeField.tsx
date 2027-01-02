@@ -3,6 +3,7 @@
 import { CalendarDays, Clock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { NATIVE_PICKER_ICON, NATIVE_PICKER_RESET } from '@/components/ui/nativePicker';
 import { useDateTimeField } from '@/hooks/useDateTimeField';
 import { cn } from '@/lib/utils';
 
@@ -23,19 +24,8 @@ interface DateTimeFieldProps {
 }
 
 // A date input and a time input side by side, read and written as one
-// datetime-local value. The native look is turned off: Android draws its picker
-// arrow at the field's very edge, ignoring padding, where a rounded corner cuts
-// it off. On touch screens our own icon takes its place; desktop browsers keep
-// their own picker icon, which respects the padding. On phones the two share the
+// datetime-local value, in the app's look (nativePicker). On phones the two share the
 // row evenly so a 12-hour time keeps room for AM/PM, and stack below 380px.
-const NATIVE_RESET = cn(
-    'relative w-full appearance-none pr-6 pointer-coarse:pr-11',
-    // On touch screens the browser's own picker button is stretched invisibly over the whole field,
-    // so a tap anywhere still opens the picker and only our icon shows.
-    'pointer-coarse:[&::-webkit-calendar-picker-indicator]:absolute pointer-coarse:[&::-webkit-calendar-picker-indicator]:inset-0 pointer-coarse:[&::-webkit-calendar-picker-indicator]:h-auto pointer-coarse:[&::-webkit-calendar-picker-indicator]:w-auto pointer-coarse:[&::-webkit-calendar-picker-indicator]:opacity-0',
-);
-const ICON_CLASS = 'pointer-events-none absolute top-1/2 right-4 hidden size-4 -translate-y-1/2 text-ink-muted pointer-coarse:block';
-
 export function DateTimeField({ value, onChange, name, min, max, required, requireBoth, disabled, inputClassName, ...aria }: DateTimeFieldProps) {
     const t = useTranslations('Common');
     const field = useDateTimeField({ value, onChange, min, max });
@@ -54,9 +44,9 @@ export function DateTimeField({ value, onChange, name, min, max, required, requi
                     required={isRequired}
                     disabled={disabled}
                     aria-invalid={aria['aria-invalid']}
-                    className={cn(inputClassName, NATIVE_RESET)}
+                    className={cn(inputClassName, NATIVE_PICKER_RESET)}
                 />
-                <CalendarDays aria-hidden="true" className={ICON_CLASS} />
+                <CalendarDays aria-hidden="true" className={NATIVE_PICKER_ICON} />
             </div>
 
             {/* Time */}
@@ -71,9 +61,9 @@ export function DateTimeField({ value, onChange, name, min, max, required, requi
                     disabled={disabled}
                     aria-label={t('time')}
                     aria-invalid={aria['aria-invalid']}
-                    className={cn(inputClassName, NATIVE_RESET)}
+                    className={cn(inputClassName, NATIVE_PICKER_RESET)}
                 />
-                <Clock aria-hidden="true" className={ICON_CLASS} />
+                <Clock aria-hidden="true" className={NATIVE_PICKER_ICON} />
             </div>
             {name && <input type="hidden" name={name} value={field.combined} />}
         </div>

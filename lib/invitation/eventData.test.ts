@@ -30,6 +30,11 @@ describe('invitationEventDataFromDetail', () => {
         expect(data).toMatchObject({ rsvp: null, sessions: null, joinUrl: null });
     });
 
+    it('keeps the schedule with Save my date and no Schedule module (KAN-328)', () => {
+        const data = invitationEventDataFromDetail({ ...event, modules: storyModules(['save_my_date']) });
+        expect(data.sessions?.map((session) => session.id)).toEqual(['s1']);
+    });
+
     it('takes no video as the cover', () => {
         const data = invitationEventDataFromDetail({ ...event, coverMedia: storyMedia('m-video', { mediaType: 'VIDEO' }) });
         expect(data.cover).toBeNull();

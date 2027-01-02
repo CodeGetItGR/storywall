@@ -137,6 +137,7 @@ describe('useCreateEventDialogHost', () => {
             locationAddress: '',
             mapsUrl: '',
             themePresetId: null,
+            saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } },
             checkoutCode: '',
         });

@@ -2,6 +2,9 @@
 // Route casing/paths live in lib/api/endpoints.ts, not here.
 
 import type { Locale } from '@/i18n/config';
+import type { InvitationEventData } from '@/lib/invitation/eventLinks';
+import type { TypographyPresetOption } from '@/lib/invitation/themeEditing';
+import type { InvitationFontDto } from '@/lib/invitation/uploadedFonts';
 
 export type EventRole = 'HOST' | 'ATTENDEE';
 export type EventVisibility = 'PUBLIC' | 'PRIVATE';
@@ -17,7 +20,8 @@ export type PlatformRole = 'USER' | 'ADMIN' | 'MARKETING' | 'GUEST';
 // INVALID_EVENT_TYPE. Not every key is necessarily offered right now: which
 // ones are currently enabled comes from GET /api/config's eventTypeKeys, not
 // this type — build pickers from that, not from this union directly.
-export type EventTypeConvention = 'WEDDING' | 'BAPTISM' | 'SOCIAL_EVENT' | 'BIRTHDAY' | 'PRIVATE_PARTY' | 'GENDER_REVEAL' | 'BABY_SHOWER' | 'REUNION';
+export type EventTypeConvention =
+    'WEDDING' | 'BAPTISM' | 'SOCIAL_EVENT' | 'BIRTHDAY' | 'PRIVATE_PARTY' | 'GENDER_REVEAL' | 'BABY_SHOWER' | 'REUNION' | 'GRADUATION';
 // Post.type / Reaction.reactionType are free strings server-side.
 // moduleKey is now a closed set on the backend and should match the config payload.
 export const EVENT_MODULE_KEYS = [
@@ -159,7 +163,7 @@ export interface PlanTierResponseDto {
     // The promotion window, for the percent and every duration's promo price alike. null = open bound.
     discountStartsAt: string | null;
     discountEndsAt: string | null;
-    // The discount campaign that is live or next up, on public responses only. The browser checks the
+    // The live discount campaign (never an upcoming one), on public responses only. The browser checks the
     // dates itself, because the catalog is cached. Always compared with the plan's own promotion.
     campaignDiscountPercent?: number | null;
     campaignDiscountLabel?: string | null;
@@ -175,6 +179,9 @@ export interface PlanTierResponseDto {
     // unlimited. `{}` for ACCOUNT plans, null from the admin endpoints. See
     // app-config-fe-integration.md §"Per-plan module config and the co-host cap".
     moduleConfigs: Record<string, Record<string, unknown>> | null;
+    // What a plan made from a price table is sold as (lib/site/products.ts); its size is maxMembers. Null on a plan made
+    // by hand, absent from an older server.
+    product?: string | null;
     // The one event type this EVENT-scope plan may be bought for; always null
     // for ACCOUNT-scope plans. Immutable after creation — replaces the old
     // many-to-many `eventTypeKeys` restriction set. See
@@ -189,13 +196,32 @@ export interface PlanTierResponseDto {
     // responses list live ones only; admin responses include retired ones
     // (active: false). Empty = not on sale. Always empty on ACCOUNT scope.
     initialOptions: CoverageOptionResponseDto[];
-    // Coverage bought after activation. Nothing sells these yet (phase 2).
+    // Coverage bought after activation, created on the admin Paid services page.
     extensionOptions: CoverageOptionResponseDto[];
     // What buying the plan asks of the event (event-capabilities-fe-integration.md §2). null on ACCOUNT plans.
     requirements: PlanRequirementsDto | null;
+    // Admin answers only: what is wrong with a plan on sale. Missing or empty when nothing is.
+    problems?: PlanProblemDto[] | null;
+    // Admin answers only: how many paid events are on the plan.
+    paidEventCount?: number | null;
 }
 
-// All three true when the plan includes posts, false for a lite plan.
+export type PlanProblemCode = 'NEEDS_POSTS' | 'NEEDS_POSTS_OR_INVITATION' | 'NOTHING_TO_OPEN' | 'PRICE_TOO_LOW' | 'NO_DURATION';
+
+// One thing that keeps a plan off sale.
+export interface PlanProblemDto {
+    code: PlanProblemCode;
+    // The modules guests can't use. Filled for the two NEEDS_ codes only.
+    moduleKeys: ModuleKey[];
+    // The length whose price is too low. Filled for PRICE_TOO_LOW only.
+    kind: CoverageOptionKind | null;
+    months: number | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+}
+
+// All three true when the plan includes posts. Without posts, needsSchedule is true only with the invitation; the
+// other two are false.
 export interface PlanRequirementsDto {
     takesGuests: boolean;
     needsSchedule: boolean;
@@ -445,6 +471,9 @@ export interface AppEventTypeResponseDto {
     imageUrl: string | null;
     // GET /api/demo/{eventTypeKey} would answer 200 right now (app-config-fe-integration.md, 2026-10-02).
     hasDemo: boolean;
+    // The sections the type's invitation can have, by their names in lib/invitation/sections. Missing on a server from
+    // before the choice existed: lib/feedAddList has what each type offered then.
+    invitationSections?: string[];
 }
 
 export interface EventTypeVoicePack {
@@ -490,6 +519,7 @@ export interface PlatformEventTypeResponseDto {
     isEnabled: boolean;
     sortOrder: number;
     imageUrl: string | null;
+    invitationSections?: string[];
 }
 
 export interface AppRsvpConfigDto {
@@ -653,6 +683,23 @@ export interface InviartCollectionDto {
     collectionHandle: string;
 }
 
+// GET /api/config → contentTranslation (content-translation-fe-integration.md). `available` false means hide
+// every Translate button: switched off, or this month's budget is down to its margin.
+export interface AppContentTranslationConfigDto {
+    available: boolean;
+    // Target languages the API accepts.
+    languages: string[];
+}
+
+// GET /api/posts/{id}/translation?lang= and GET /api/comments/{id}/translation?lang=.
+export interface ContentTranslationDto {
+    text: string;
+    sourceLanguage: string | null;
+    targetLanguage: string;
+    // GET /api/config's contentTranslation.available as of this answer.
+    available: boolean;
+}
+
 export interface AppConfigResponseDto {
     featureFlags: PlatformFeatureFlagResponseDto[];
     media: AppMediaConfigDto;
@@ -668,6 +715,7 @@ export interface AppConfigResponseDto {
     withdrawal: AppWithdrawalConfigDto;
     coverage: AppCoverageConfigDto;
     contentLimits: AppContentLimitsDto;
+    contentTranslation: AppContentTranslationConfigDto;
     reactionTypesByEventType: Record<string, ReactionTypeResponseDto[]>;
     memberRolesByEventType: Record<string, MemberRoleCatalogDto[]>;
     landingCategories: AppLandingCategoryDto[];
@@ -679,6 +727,16 @@ export interface AppConfigResponseDto {
     eventDeletion: AppEventDeletionConfigDto;
     betaFeedback: AppBetaFeedbackConfigDto;
     errorTracking: AppErrorTrackingConfigDto;
+    // Null or missing on a server from before 2026-12-29.
+    company?: AppCompanyDto | null;
+}
+
+// GET /api/config → company: who runs the site, for the public footer. A value nobody has filled in is null.
+export interface AppCompanyDto {
+    name: string | null;
+    supportEmail: string | null;
+    vatNumber: string | null;
+    gemiNumber: string | null;
 }
 
 // Bug reports (beta-feedback-fe-integration.md). While `enabled` is false
@@ -745,6 +803,8 @@ export interface AuthResponseDto {
     isGuestAccount: boolean;
     status: AccountStatus;
     createdAt: string;
+    // True only when this request created the account (KAN-331). Missing from older backends.
+    newAccount?: boolean;
     // Only set for a guest joining through a shared invite link; null otherwise.
     guestKey: string | null;
 }
@@ -764,6 +824,8 @@ export interface AuthSessionDto {
     isGuestAccount: boolean;
     status: AccountStatus;
     createdAt: string;
+    // True only on the response to the request that created the account.
+    newAccount?: boolean;
 }
 
 // Where a sign-up came from. Validated by Spring (400 if malformed); lib/signupSource.ts trims to the same caps.
@@ -808,7 +870,14 @@ export interface LoginRequestDto {
 
 export type OAuthProviderName = 'GOOGLE' | 'APPLE';
 
-export interface OAuthLoginRequestDto {
+// A name the provider gave the client outside its ID token. Apple's token never has
+// one: Apple hands it over once, on the first sign-in, and never again.
+export interface OAuthProfileName {
+    firstName?: string;
+    lastName?: string;
+}
+
+export interface OAuthLoginRequestDto extends OAuthProfileName {
     idToken: string;
     inviteToken?: string;
     // Read only when the token would create a new account. Missing any of them
@@ -819,6 +888,8 @@ export interface OAuthLoginRequestDto {
     adultConfirmed?: boolean;
     // Saved on the account only when this request creates it.
     visitSource?: VisitSourceDto;
+    // firstName/lastName (from OAuthProfileName): used only when this request creates
+    // the account and the token has no name of its own.
 }
 
 // `details` of a 3044 response.
@@ -1006,7 +1077,8 @@ export interface EventRequestDto {
     eventType: EventTypeConvention;
     visibility: EventVisibility; // required on this DTO despite the entity's DB default of PRIVATE
     // Optional since KAN-108: a plan with requirements.needsSchedule false sends none of startAt, endAt, timezone
-    // or location. A plan that needs a schedule gets 400 3122 without startAt, and startAt needs timezone (3008).
+    // or location; one with needsVenue false sends no location. A plan that needs a schedule gets 400 3133 without
+    // startAt, and startAt needs timezone (3008).
     startAt?: string;
     endAt?: string; // optional — omitted, the server fills startAt + 24h
     timezone?: string;
@@ -1020,6 +1092,8 @@ export interface EventRequestDto {
     // Added 2026-10-05: a preset from GET /api/theme-presets?eventType=. Applied in the create
     // transaction; 409 5012 (plan lacks theme) or 5143 (not selectable) and no event is created.
     themePresetId?: string | null;
+    // The trial the event is made from, at the revision its owner saw. Its key goes in the header.
+    invitationTrial?: { id: string; revision: number };
 }
 
 export interface AdminProvisionEventRequestDto {
@@ -1192,6 +1266,102 @@ export interface EventThemeDto {
     headingFont: EventThemeFontDto | null; // null = the app's fonts
 }
 
+// How light a picture is, as WCAG luminance (guestwall-be PageToneDto): on average, its darkest and its lightest tenth.
+export interface PictureToneDto {
+    mean: number;
+    dark: number;
+    light: number;
+}
+
+// The tones of a Save my date theme's backgrounds (guestwall-be InvitationSlotTonesDto). One is null without a picture
+// there, or until it is measured.
+export interface ThemeSlotTonesDto {
+    top: PictureToneDto | null;
+    content: PictureToneDto | null;
+    extra: PictureToneDto | null;
+}
+
+// GET /api/events/{id}/feed-layout (guestwall-be FeedLayoutDto, KAN-243). 404 when nothing is saved.
+export interface FeedLayoutDto {
+    themeSlug: string | null; // null = the event's wall theme
+    revision: number;
+    document: unknown; // an invitation document (lib/invitation/document.ts)
+    design: unknown | null; // the Save my date theme's design; null on the wall theme
+    // How light the theme's page picture is; null without one or until measured, and absent before guestwall-be KAN-278.
+    pageTone?: PictureToneDto | null;
+    // How light each of the theme's backgrounds is; absent before the backend measured all three.
+    slotTones?: ThemeSlotTonesDto | null;
+    imageUrls: Record<string, string>; // image id to URL: the theme's images, the host's feed photos and the event photos the layout uses
+    updatedAt: string;
+}
+
+// GET /api/public/feed/{token} (guestwall-be PublicFeedDto, KAN-243): the feed as a guest with no account sees it from
+// the join link. No posts, stories, members, counts or ids.
+export interface PublicFeedDto {
+    // The saved layout, members-only sections cut to stubs and Feed mode's sections left out; null with nothing saved.
+    layout: FeedLayoutDto | null;
+    // What the blocks show of the event (lib/invitation/eventLinks InvitationEventData).
+    event: InvitationEventData;
+    // While a shown description block uses it.
+    description: string | null;
+    endAt: string | null;
+    wallTheme: EventThemeDto | null;
+    // Image id to a URL: the layout's images and the cover.
+    imageUrls: Record<string, string>;
+    // Guests can reply now: the RSVP module is available.
+    rsvpOpen: boolean;
+    // Of Save my date and each shown module block's module, the ones the event has now (KAN-246). Missing from an older backend.
+    modules?: string[];
+    // When the event was made, for the ready invitation of new events. Missing from an older backend.
+    createdAt?: string | null;
+    // The couple's bank account, only on an invitation without posts whose Gift account section is shown. Null or
+    // missing everywhere else.
+    giftAccount?: Pick<EventGiftAccountResponseDto, 'iban' | 'accountHolder' | 'bankName' | 'note'> | null;
+}
+
+// A photo uploaded for the feed layout (guestwall-be FeedLayoutImageDto). url expires: never store it in a document.
+export interface FeedLayoutImageDto {
+    mediaId: string;
+    url: string;
+    contentType: string;
+    width: number;
+    height: number;
+    byteSize: number;
+}
+
+// A feed Style preset (guestwall-be TextStylePresetDto): one text's look, the same for every event.
+export interface TextStylePresetDto {
+    id: string;
+    nameEn: string;
+    nameEl: string;
+    font: string;
+    size: number;
+    weight: 'NORMAL' | 'BOLD';
+    italic: boolean;
+    letterSpacing: number;
+    uppercase: boolean;
+    sortOrder: number;
+}
+
+// The drawer sends every field but the order; a drag PATCHes { sortOrder } alone.
+export type TextStylePresetRequestDto = Omit<TextStylePresetDto, 'id' | 'sortOrder'>;
+
+// PUT /api/events/{id}/feed-layout (KAN-243). revision: the one the host saw, 0 before the first save;
+// a newer one answers 409 with 5208. document.themeId must be the theme's own, or 'wall' with themeSlug null.
+export interface FeedLayoutSaveRequestDto {
+    revision: number;
+    themeSlug: string | null;
+    document: unknown;
+}
+
+export interface FeedLayoutSaveResponseDto {
+    revision: number;
+    updatedAt: string;
+}
+
+// The frame guests may add to the photos they upload (KAN-304). NONE: no frame is offered.
+export type UploadFrame = 'NONE' | 'CLASSIC' | 'LAUREL' | 'CONFETTI';
+
 // Returned by GET /api/events (list) and POST /api/events — flat summary shape.
 // GET /api/events/{id} returns EventDetailResponseDto instead (see below).
 export interface EventResponseDto {
@@ -1200,6 +1370,8 @@ export interface EventResponseDto {
     subtitle: string | null;
     description: string | null;
     eventType: EventTypeConvention;
+    // Missing from a backend older than this field: read it as NONE.
+    uploadFrame?: UploadFrame;
     visibility: EventVisibility;
     // null on a lite event without a date (KAN-108), with endAt and timezone.
     startAt: string | null;
@@ -1287,6 +1459,8 @@ export interface EventDetailResponseDto {
     subtitle: string | null;
     description: string | null;
     eventType: EventTypeConvention;
+    // Missing from a backend older than this field: read it as NONE.
+    uploadFrame?: UploadFrame;
     visibility: EventVisibility;
     schedule: EventScheduleDto;
     location: EventLocationDto;
@@ -1349,6 +1523,8 @@ export interface PartnerBrandingDto {
     linkUrl: string | null;
     // Null in a card preview.
     placement: PartnerBrandingPlacementDto | null;
+    // KAN-20: only on an approved partner's card, never on the partner's own. Absent or null: no "Ask about my date".
+    inquiry?: InquiryStateDto | null;
 }
 
 // --- Vendors in the event ---
@@ -1364,6 +1540,42 @@ export type VendorToolsOff = 'MODULE_OFF' | 'TYPE_NOT_ALLOWED' | 'ACCESS_ENDED';
 export interface VendorLinkDto {
     vendorType: PartnerRole;
     inviteToken: string;
+}
+
+// --- Guest inquiries (KAN-20) ---
+
+// Present on a partner's card for anyone but that partner. canAsk is false once sentAt is set.
+export interface InquiryStateDto {
+    canAsk: boolean;
+    sentAt: string | null;
+}
+
+// POST …/vendors/{vendorId}/inquiries and …/partner-branding/inquiries. eventDate is YYYY-MM-DD.
+export interface GuestInquiryRequestDto {
+    eventDate: string;
+    phone?: string;
+    email?: string;
+    note?: string;
+    consent: boolean;
+}
+
+export interface GuestInquirySentDto {
+    sentAt: string;
+}
+
+export type GuestInquiryStatus = 'NEW' | 'DONE';
+
+// GET /api/me/business/inquiries — one row of the partner's list.
+export interface GuestInquiryDto {
+    id: string;
+    guestName: string;
+    eventTitle: string;
+    eventDate: string; // YYYY-MM-DD
+    phone: string | null;
+    email: string | null;
+    note: string | null;
+    status: GuestInquiryStatus;
+    createdAt: string;
 }
 
 // GET /api/events/{eventId}/vendors — any member. The two flags come only for hosts and for the vendor's own row.
@@ -1390,6 +1602,8 @@ export interface VendorRowDto {
     joinedAt: string;
     hiddenByHost?: boolean;
     optedOut?: boolean;
+    // KAN-20: only on an approved partner's card, never on the partner's own. Absent or null: no "Ask about my date".
+    inquiry?: InquiryStateDto | null;
 }
 
 // GET /api/events/{eventId}/vendors/me — 404 when the caller is not a vendor of the event.
@@ -1819,9 +2033,16 @@ export interface CheckoutAttributionDto {
     campaign: string;
 }
 
+// TikTok's _ttp cookie and the ad link's ttclid, sent with a checkout only with ads consent (KAN-331).
+export interface AdTrackingDto {
+    ttp: string | null;
+    ttclid: string | null;
+}
+
 // POST /api/events/{eventId}/checkout — host, DRAFT only (billing-fe-guide §6).
 export interface CheckoutRequestDto extends WithdrawalConsentDto {
     attribution?: CheckoutAttributionDto;
+    adTracking?: AdTrackingDto;
     collaborationCode?: string;
     // Required when the code's preview carried partnerBranding (else 400); ignored otherwise.
     acceptsPartnerBranding?: boolean;
@@ -2140,22 +2361,24 @@ export interface VoidCollaborationRedemptionRequestDto {
 }
 // POST /api/events/{eventId}/upgrade-checkout — host, ACTIVE only (billing-fe-guide §7d).
 // The date and place an upgrade gives an event that has none (lite-events-without-date-fe-integration.md §5).
-// The server fills the end when it is left out.
+// The server fills the end when it is left out. The place only when requirements.needsVenue asks for it.
 export interface EventDetailsRequestDto {
     startAt: string;
     endAt?: string;
     timezone: string;
-    locationName: string;
-    locationAddress: string;
+    locationName?: string;
+    locationAddress?: string;
     mapsUrl?: string;
 }
 export interface UpgradeCheckoutRequestDto extends WithdrawalConsentDto {
     attribution?: CheckoutAttributionDto;
+    adTracking?: AdTrackingDto;
     planTierCode: PlanTierCode;
     // Required since 2026-09-23: one of that plan's options[].coverageOptionId.
     coverageOptionId: string;
-    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3122 without
-    // them); ignored otherwise. They reach the event only when the payment settles.
+    // Needed when the option's requirements.needsSchedule is true and the event has no date (400 3133 without
+    // them), with the place only when needsVenue is too; ignored otherwise. They reach the event only when the
+    // payment settles.
     details?: EventDetailsRequestDto;
 }
 // POST /api/events/{eventId}/extension-checkout — primary host, ACTIVE only
@@ -2167,6 +2390,7 @@ export interface ExtensionCheckoutRequestDto {
     requestsImmediateStart?: boolean;
     acknowledgesWithdrawalTerms?: boolean;
     termsVersion: string;
+    adTracking?: AdTrackingDto;
 }
 // GET /api/events/{eventId}/extension-options — every extension the event's plan
 // sells, priced as the checkout would charge it now. Empty: the plan sells none.
@@ -2237,6 +2461,8 @@ export interface PriceBreakdownDiscount {
     percent: number | null;
     // What a promo price took off the plan line; null (or absent, before V156) for a percentage.
     amountMinor?: number | null;
+    // The discount campaign this plan promotion is; absent or null otherwise (guestwall-be V243, KAN-127).
+    campaignId?: string | null;
 }
 export interface PriceBreakdownVat {
     included: boolean;
@@ -2357,6 +2583,9 @@ export interface EventBillingResponseDto {
     // When the media above the storage limit will be deleted after a withdrawal
     // or lost chargeback lowered the limit. Null when nothing is scheduled.
     storageTrimDueAt: string | null;
+    // The event's own plan, also when it is hidden or archived: GET /api/config leaves those out. Missing from an
+    // older backend. Read it through eventOwnPlan.
+    plan?: PlanTierResponseDto | null;
 }
 
 // --- Withdrawal (billing-fe-guide.md §9) — replaces the old admin-approved refund flow ---
@@ -2479,6 +2708,9 @@ export interface WithdrawalPreviewResponseDto {
     // True when the event's startAt was moved after payment, which forces a HELD
     // outcome. False promises nothing: other, undisclosed reasons can hold a request.
     scheduleMovedAfterPayment: boolean;
+    // Guests used the event so much before its date that it may count as held: the request is HELD and the refund may come
+    // out smaller than totalRefundMinor. Missing from an older backend.
+    usedBeforeDate?: boolean;
     // Added 2026-09-23. EVENT from /withdrawal-preview, ORDER from /orders/{orderId}/withdrawal-preview.
     scope: WithdrawalScope;
     // The order the request would name: the activation (null when none is PAID), or the order in the path.
@@ -3006,6 +3238,14 @@ export interface CampaignVisitRequestDto {
     page: string;
 }
 
+// POST /api/public/invitation-visits. The join link's token, or the event for a signed-in member. Always 204.
+export type InvitationVisitRequestDto = { token: string } | { eventId: string };
+
+// GET /api/events/{eventId}/invitation-visits, hosts only: each visitor counts once a day, hosts never.
+export interface InvitationVisitsDto {
+    visits: number;
+}
+
 // POST /api/public/link-clicks. A click on one of our links between public pages.
 export type LinkClickTarget = 'QR_WEDDING';
 export type LinkClickPlacement = 'footer' | 'faq' | 'hero' | 'why';
@@ -3117,6 +3357,27 @@ export interface ModuleUsageResponseDto {
     /** Null when fewer than `minEvents` events match; every row is then suppressed. */
     eventsInScope: number | null;
     modules: ModuleUsageRowDto[];
+}
+
+export interface TranslationMetricsRowDto {
+    kind: 'POST' | 'COMMENT';
+    /** `und` when unknown. */
+    sourceLanguage: string;
+    targetLanguage: string;
+    taps: number;
+    savedCopyTaps: number;
+    newTranslations: number;
+    charsSent: number;
+}
+
+/** GET /api/admin/metrics/translations?since&until — anonymous counts over UTC days, `until` exclusive. */
+export interface TranslationMetricsResponseDto {
+    monthCharsUsed: number;
+    monthCharBudget: number;
+    minEvents: number;
+    /** Null when fewer than `minEvents` events used translation in the range. */
+    events: number | null;
+    rows: TranslationMetricsRowDto[];
 }
 
 export interface PlatformNewsletterMetricsDto {
@@ -3251,6 +3512,10 @@ export interface QrLinkResolutionDto {
     eventId?: string;
     eventTitle?: string;
     eventSubtitle?: string | null;
+    // Only for an active code, like the title. Missing from a backend older than these fields (KAN-304).
+    uploadFrame?: UploadFrame;
+    eventStartAt?: string | null;
+    eventTimezone?: string | null;
     coverMediaId?: string | null;
     // Read the cover from here: the scanner isn't a member, so GET /api/medias/{id} refuses them.
     // Only for drawing it: uploaderMemberId, anonymousUploaderName, originalFilename and storageKey come back null, metadata {}.
@@ -3271,6 +3536,9 @@ export interface QrLinkResolutionDto {
     // The event's online invitation while guests can open it (KAN-239): same rule as the event's own
     // invitationSlug. Missing when there is none, and from a backend older than this field.
     invitationSlug?: string | null;
+    // Whether the event has an invitation guests can open, published or not: on a join link, its signed-out
+    // feed is the invitation. Missing from a backend older than this field.
+    offersInvitation?: boolean;
 }
 
 // POST /api/qr/{token}/wishes: a wish left through a GUEST code, with no account. See
@@ -3316,6 +3584,8 @@ export interface EventPatchDto {
     coverMediaId?: string;
     brandingSettings?: Record<string, unknown>;
     rsvpDeadline?: string;
+    // NONE turns the frame off; leave it out to keep the current one.
+    uploadFrame?: UploadFrame;
     // DRAFT only: switches the draft to another of its plan's durations.
     // Sending the current one back is a no-op. (keepOriginals was removed
     // 2026-09-23; sending it is a 400.)
@@ -3466,6 +3736,29 @@ export interface HeOrSheViewDto {
     questions: QuizQuestionDto[];
     // questionId -> canonical value.
     myAnswers: Record<string, string>;
+}
+
+// GET and PUT /api/public/feed/{token}/he-or-she: a guest's vote from an invitation's link, with no account. Only on an
+// event with the module and without posts.
+export interface GuestVoteViewDto {
+    status: 'OPEN' | 'CLOSED';
+    closesAt: string | null;
+    // Null without a known X-Vote-Token.
+    myGuess: HeOrSheValue | null;
+    // Null until this browser has voted or voting has closed.
+    tally: { he: number; she: number } | null;
+}
+
+export interface GuestVoteRequestDto {
+    name: string;
+    guess: HeOrSheValue;
+    // The trap for bots: people never see the field.
+    website: string;
+}
+
+// voteToken: only for a new vote. It lets the same browser change it.
+export interface GuestVoteResultDto extends GuestVoteViewDto {
+    voteToken?: string | null;
 }
 
 // PUT /answers: the caller's whole set. An extra question left out has its answer cleared.
@@ -3699,6 +3992,12 @@ export interface EventModuleResponseDto {
     configuration: Record<string, unknown> | null;
     createdAt: string;
     isAvailable: boolean;
+    // Whether the event's plan, an add-on or a grant covers the module, whatever the event's state. isEnabled can be on
+    // without it. Missing from an older backend and the demo.
+    isIncluded?: boolean;
+    // Whether the host can set the module up now: true before the event is paid too, while isAvailable is still false.
+    // Null outside the event's own module lists, missing from an older backend: read it with canSetUpModule.
+    isAvailableForSetup?: boolean | null;
 }
 
 // `EventModuleResponseDto.configuration` is untyped on the wire (it's a free-form
@@ -3709,6 +4008,11 @@ export interface GalleryModuleConfiguration {
     qrUploadEnabled: boolean;
     // Every member can download the prebuilt archive after the event (REUNION). Absent means off.
     memberArchiveAfterEnd?: boolean;
+}
+
+export interface RsvpModuleConfiguration {
+    // The event was live before its invitation brought RSVP: the block starts hidden until the host's first save.
+    startsHidden?: boolean;
 }
 
 // GET /api/events/{eventId}/media/member-archive. availableFrom is null unless NOT_YET; parts is
@@ -3761,7 +4065,6 @@ export interface EventTypeModuleResponseDto {
 // rows; a plan's live value is PlanTierModuleConfigDto below. See
 // event-lifecycle-locks-and-event-types-fe-integration.md "Admin: editing the matrix".
 export interface EventTypeModulePatchDto {
-    applicability?: EventTypeModuleApplicability;
     defaultConfig?: Record<string, unknown>;
     sortOrder?: number;
     // Omit = unchanged, null = back to the default. Both en and el required when set.
@@ -3769,6 +4072,25 @@ export interface EventTypeModulePatchDto {
     description?: LocalizedText | null;
     cardLabel?: LocalizedText | null;
 }
+
+// What an event type has in one of its lists, by key, each in the order the server knows them.
+export interface EventTypeModuleChoicesPartDto {
+    // There with no switch.
+    always: string[];
+    on: string[];
+    off: string[];
+}
+
+// GET/PUT /api/admin/event-types/{eventTypeKey}/modules/choices: which modules the invitation and Social Feed have on an
+// event of this type, and which sections its invitation can have.
+export interface EventTypeModuleChoicesDto {
+    invitation: EventTypeModuleChoicesPartDto;
+    socialFeed: EventTypeModuleChoicesPartDto;
+    sections: EventTypeModuleChoicesPartDto;
+}
+
+// What is switched on. The rest goes off.
+export type EventTypeModuleChoicesRequestDto = Record<keyof EventTypeModuleChoicesDto, string[]>;
 
 // GET /api/admin/plan-tiers/{planTierId}/modules — one row per module the
 // plan's event type supports. Runtime source of truth for per-plan module
@@ -3906,7 +4228,7 @@ export interface RsvpReportDto {
 export interface RsvpReportHeaderDto {
     eventTitle: string;
     eventTypeName: string | null;
-    eventDate: string; // yyyy-MM-dd, already in the event's timezone
+    eventDate: string | null; // yyyy-MM-dd, already in the event's timezone; null while the event has no date
     generatedAt: string;
 }
 
@@ -4035,6 +4357,8 @@ export interface QuotaExceededDetails {
 export interface EventUsageResponseDto {
     eventId: string;
     planTier: PlanTierCode;
+    // The plan's name, on sale or not. Missing from an older backend.
+    planTierName?: string;
     storageBytes: number;
     planStorageBytes: number | null;
     extraStorageBytes: number;
@@ -4052,11 +4376,13 @@ export interface EventUsageResponseDto {
 // Consent required since 2026-09-23, when storage packs became withdrawable.
 export interface StorageCheckoutRequestDto extends WithdrawalConsentDto {
     paidServiceCode: string;
+    adTracking?: AdTrackingDto;
 }
 
 // POST /api/events/{eventId}/addon-checkout — a live event buys feature add-ons (MODULE_UNLOCK) in one payment (KAN-82).
 export interface AddonCheckoutRequestDto extends WithdrawalConsentDto {
     paidServiceCodes: string[];
+    adTracking?: AdTrackingDto;
 }
 
 export interface OriginalMediaUrlDto {
@@ -4608,6 +4934,11 @@ export interface DemoSnapshotDto {
     // The event's own keepsake book, carried only while it is READY; its downloadUrl expires with
     // the media URLs. Null when it has none, absent from a snapshot that predates the field.
     wishbookBook?: WishbookBookDto | null;
+    // The designed invitation, as /api/events/{id}/feed-layout returns it, without personal details; null when the
+    // event has none. Its fonts and font pairings are empty then. All three are absent from an older backend.
+    feedLayout?: FeedLayoutDto | null;
+    invitationFonts?: InvitationFontDto[];
+    typographyPresets?: TypographyPresetOption[];
     usage: EventUsageResponseDto;
 }
 
@@ -4767,6 +5098,8 @@ export type AdminAuditAction =
     | 'INVITATION_TEXT_DELETED'
     | 'QR_CARD_TEMPLATE_DUPLICATED'
     | 'INVIART_COLLECTION_CHANGED'
+    | 'EVENT_TYPE_MODULES_SAVED'
+    | 'PRICE_SETTINGS_SAVED'
     | 'SHOP_STORE_CREATED'
     | 'SHOP_STORE_UPDATED'
     | 'SHOP_STORE_DELETED'
@@ -5505,4 +5838,232 @@ export interface OutreachProspectUpdateRequestDto {
     subcategory?: string | null;
     emailEl?: OutreachEmailDto;
     emailEn?: OutreachEmailDto;
+}
+
+// ---- Price tables (price-tables-fe-integration.md): one per event type. The admin types a few numbers, the server works
+// out every price and makes the plans. ----
+
+export type PriceTableProduct =
+    'INVITATION' | 'FEED' | 'QR' | 'WISHBOOK' | 'QR_WISHBOOK' | 'INVITATION_QR' | 'INVITATION_BOOK' | 'INVITATION_QR_BOOK' | 'ALL';
+
+export interface PriceTableResponseDto {
+    eventType: string;
+    // Sent back with every change. An old one answers 409 PRICE_TABLE_STALE.
+    version: string;
+    // NONE: never saved. OFF_SALE: the old plans were restored, and the rows keep their prices.
+    status: 'NONE' | 'ON_SALE' | 'OFF_SALE';
+    currency: string;
+    months: number;
+    // Read back from the plans on sale.
+    prices: TypedPricesDto;
+    // Every product the type can sell. One with sizes has a row per size, or one without guests.
+    rows: PriceTableRowDto[];
+    // Every other plan of the type: made by hand, or a size no longer in the table.
+    oldPlans: PriceTableOldPlanDto[];
+    canRestore: boolean;
+    // Codes in use and add-ons that work only on archived plans of the type.
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+}
+
+export type PriceTableRowStatus = 'LIVE' | 'NO_PRICE' | 'OFF_SALE';
+
+export interface PriceTableRowDto {
+    product: PriceTableProduct;
+    guests: number | null;
+    // null until it first goes on sale.
+    code: string | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+    // NO_PRICE only: what it cost before its price was cleared.
+    lastPriceAmountMinor: number | null;
+    status: PriceTableRowStatus;
+    paidEvents: number;
+}
+
+export interface PriceTableOldPlanDto {
+    id: string;
+    code: string;
+    name: string;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    currency: string | null;
+    paidEvents: number;
+    onSale: boolean;
+    assignable: boolean;
+    // Set: restoring brings this one back.
+    replacedAt: string | null;
+}
+
+// A discount code or add-on limited to plans that are all off sale.
+export interface OldPlansOnlyDto {
+    id: string;
+    code: string;
+    name: string | null;
+    // Whose code it is; null for the platform's own and for add-ons.
+    collaboratorId: string | null;
+    planCodes: string[];
+}
+
+// What an admin types for one event type: cents, for 12 months. null = not sold.
+export interface TypedPricesDto {
+    invitationAmountMinor: number | null;
+    qrAmountMinor: number | null;
+    // One for every product of the type.
+    storageBytes: number | null;
+    // `from` guests cost `firstAmountMinor`, and every `every` more add `addAmountMinor`, up to `to`. The first two alone: one size.
+    feed: {
+        from: number | null;
+        firstAmountMinor: number | null;
+        every: number | null;
+        addAmountMinor: number | null;
+        // Read back as the last size.
+        to: number | null;
+    };
+}
+
+// The numbers every event type shares.
+export interface SharedPricesDto {
+    wishbookAmountMinor: number;
+    // 0-59, off any two products.
+    twoPercent: number;
+    // 0-59, off the invitation, QR Photo Upload and Wishbook.
+    threePercent: number;
+    // 0-59, off the invitation and Social Feed.
+    withFeedPercent: number;
+    // 1-100: what 12 more months cost, of the price.
+    extensionPercent: number;
+}
+
+export interface PriceTableRequestDto {
+    version: string;
+    prices: TypedPricesDto;
+}
+
+// GET and PUT /api/admin/price-settings, and the body of its review.
+export interface PriceSettingsDto {
+    version: number;
+    prices: SharedPricesDto;
+}
+
+export interface PriceSettingsReviewDto {
+    ranges: PriceRangeDto[];
+    // The types on sale. Any refusal: nothing can be saved. Their own ranges are empty.
+    types: PriceTableReviewDto[];
+}
+
+// One price and how it was worked out.
+export interface PriceLineDto {
+    product: PriceTableProduct;
+    guests: number | null;
+    // Its products bought apart.
+    sumAmountMinor: number;
+    // Off the sum, before rounding. 0 for a single product.
+    percent: number;
+    priceAmountMinor: number;
+    extensionPriceAmountMinor: number;
+}
+
+export type PriceField =
+    | 'INVITATION'
+    | 'QR'
+    | 'STORAGE'
+    | 'FEED_FIRST'
+    | 'FEED_STEP'
+    | 'FEED_TO'
+    | 'WISHBOOK'
+    | 'TWO_PRODUCTS'
+    | 'THREE_PRODUCTS'
+    | 'WITH_FEED'
+    | 'EXTENSION';
+
+// Which values work while the others stay as they are: cents, or percent.
+export interface PriceRangeDto {
+    field: PriceField;
+    // null: none works.
+    min: number | null;
+    // null with a min: no limit.
+    max: number | null;
+    // Shared numbers: the event types that stop the value typed.
+    refusedBy: string[];
+}
+
+export interface PriceTableReviewDto {
+    eventType: string;
+    version: string;
+    replacesTable: boolean;
+    goesOnSale: PriceTablePlanLineDto[];
+    goesOffSale: PriceTablePlanLineDto[];
+    // Stays on sale with another price or storage.
+    changed: PriceTableChangeDto[];
+    // Empty: it can be saved.
+    refusals: PriceTableRefusalDto[];
+    // Paid events on plans that go off sale, with nothing to upgrade to.
+    paidEventsWithoutUpgrade: number;
+    discountCodes: OldPlansOnlyDto[];
+    addons: OldPlansOnlyDto[];
+    // Empty while something is half typed.
+    lines: PriceLineDto[];
+    // The prices typed only.
+    ranges: PriceRangeDto[];
+}
+
+export interface PriceTablePlanLineDto {
+    code: string;
+    // Plans made by hand only.
+    name: string | null;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    paidEvents: number;
+}
+
+export interface PriceTableValuesDto {
+    storageBytes: number | null;
+    priceAmountMinor: number | null;
+    extensionPriceAmountMinor: number | null;
+}
+
+export interface PriceTableChangeDto {
+    code: string;
+    product: PriceTableProduct;
+    guests: number | null;
+    // A storage change reaches these too.
+    paidEvents: number;
+    before: PriceTableValuesDto;
+    after: PriceTableValuesDto;
+}
+
+export type PriceTableRefusalCode =
+    | 'NO_PRICES'
+    | 'PRODUCT_NOT_AVAILABLE'
+    // `field`: STORAGE, FEED_FIRST, FEED_STEP or FEED_TO.
+    | 'INCOMPLETE'
+    | 'TOO_MANY_SIZES'
+    | 'PRICE_TOO_LOW'
+    | 'CAMPAIGN_PRICE_TOO_LOW'
+    | 'MUST_COST_MORE'
+    | 'NO_OLD_PLANS'
+    | 'OLD_PLAN_NOT_SELLABLE';
+
+// What a code doesn't use is null.
+export interface PriceTableRefusalDto {
+    code: PriceTableRefusalCode;
+    eventType: string;
+    field: PriceField | null;
+    product: PriceTableProduct | null;
+    guests: number | null;
+    otherProduct: PriceTableProduct | null;
+    otherGuests: number | null;
+    // The 12 months, or the 12 more.
+    kind: 'INITIAL' | 'EXTENSION' | null;
+    minimumAmountMinor: number | null;
+    currency: string | null;
+    campaignName: string | null;
+    planCode: string | null;
+    problems: PlanProblemDto[] | null;
 }

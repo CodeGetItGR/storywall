@@ -1,13 +1,14 @@
 import { arrayMove } from '@dnd-kit/sortable';
 import type { Draft } from 'immer';
 
-import type { InvitationSection, SectionType } from '@/lib/invitation/sections';
+import { type Graduate, GRADUATE_MAX_FACTS, type InvitationSection, type SectionType } from '@/lib/invitation/sections';
 import { type DocumentRecipe, editSection, type SectionData } from '@/lib/invitation/sectionSettings';
 
 // The lists a host edits row by row in the section settings (old list panels): each
 // lives under one key of its section's data and holds items with an id of their own.
+// An optional list (the cover's graduates) starts when its first item is added.
 type ListOf<T extends SectionType, K extends keyof SectionData<T>> = { type: T; key: K; max: number; blank: (id: string) => Item<T, K> };
-type Item<T extends SectionType, K extends keyof SectionData<T>> = SectionData<T>[K] extends readonly (infer I)[] ? I : never;
+type Item<T extends SectionType, K extends keyof SectionData<T>> = NonNullable<SectionData<T>[K]> extends readonly (infer I)[] ? I : never;
 
 export const EDITABLE_LISTS = {
     faq: { type: 'faq', key: 'items', max: 50, blank: (id) => ({ id, question: '', answer: '' }) } satisfies ListOf<'faq', 'items'>,
@@ -19,6 +20,14 @@ export const EDITABLE_LISTS = {
     } satisfies ListOf<'accommodation', 'items'>,
     godparents: { type: 'godparents', key: 'godparents', max: 20, blank: (id) => ({ id, name: '' }) } satisfies ListOf<'godparents', 'godparents'>,
     sponsors: { type: 'weddingSponsors', key: 'sponsors', max: 20, blank: (id) => ({ id, name: '' }) } satisfies ListOf<'weddingSponsors', 'sponsors'>,
+    // The one list of graduates, on the feed's cover block (KAN-306).
+    coverGraduates: {
+        type: 'feedCover',
+        key: 'graduates',
+        max: 10,
+        // Typed as a whole graduate, so the list's items carry their photo and fun facts.
+        blank: (id): Graduate => ({ id, name: '', degree: '', university: '' }),
+    } satisfies ListOf<'feedCover', 'graduates'>,
     parentsGodparents: { type: 'parentsSimple', key: 'godparents', max: 20, blank: (id) => ({ id, name: '' }) } satisfies ListOf<
         'parentsSimple',
         'godparents'
@@ -29,17 +38,22 @@ export type EditableList = keyof typeof EDITABLE_LISTS;
 export type ListItem<L extends EditableList> = ReturnType<(typeof EDITABLE_LISTS)[L]['blank']>;
 export type ListItemPatch<L extends EditableList> = Partial<Omit<ListItem<L>, 'id'>>;
 
-// The items of one list in a section, or null when the section isn't of the list's type.
+// The items of one list in a section (none yet for a list it doesn't hold), or null when the section isn't of the list's type.
 export function listItems<L extends EditableList>(section: InvitationSection, list: L): readonly ListItem<L>[] | null {
     const { type, key } = EDITABLE_LISTS[list];
     if (section.type !== type) return null;
-    return (section.data as unknown as Record<string, ListItem<L>[]>)[key];
+    return (section.data as unknown as Record<string, ListItem<L>[] | undefined>)[key] ?? [];
 }
 
 function editList(sectionId: string, list: EditableList, change: (items: Draft<{ id: string }>[], section: Draft<InvitationSection>) => void): DocumentRecipe {
     const { type, key } = EDITABLE_LISTS[list];
     return editSection(sectionId, (section) => {
-        if (section.type === type) change((section.data as unknown as Record<string, Draft<{ id: string }>[]>)[key], section);
+        if (section.type !== type) return;
+        const data = section.data as unknown as Record<string, Draft<{ id: string }>[] | undefined>;
+        // A missing list is only written once an item lands in it, so a no-op edit stays a no-op.
+        const items = data[key] ?? [];
+        change(items, section);
+        if (!data[key] && items.length > 0) data[key] = items;
     });
 }
 
@@ -83,8 +97,8 @@ export function moveListItem(sectionId: string, list: EditableList, itemId: stri
     const { type, key } = EDITABLE_LISTS[list];
     return editSection(sectionId, (section) => {
         if (section.type !== type) return;
-        const data = section.data as unknown as Record<string, Draft<{ id: string }>[]>;
-        const moved = moveById(data[key], itemId, overId);
+        const data = section.data as unknown as Record<string, Draft<{ id: string }>[] | undefined>;
+        const moved = moveById(data[key] ?? [], itemId, overId);
         if (moved) data[key] = moved;
     });
 }
@@ -92,4 +106,36 @@ export function moveListItem(sectionId: string, list: EditableList, itemId: stri
 export function canAddListItem(section: InvitationSection, list: EditableList): boolean {
     const items = listItems(section, list);
     return items !== null && items.length < EDITABLE_LISTS[list].max;
+}
+
+// A graduate's fun facts (KAN-306), on any section whose data lists graduates.
+function editGraduate(sectionId: string, graduateId: string, change: (graduate: Draft<Graduate>) => void): DocumentRecipe {
+    return editSection(sectionId, (section) => {
+        const { graduates } = section.data as { graduates?: Draft<Graduate>[] };
+        const graduate = Array.isArray(graduates) ? graduates.find((entry) => entry.id === graduateId) : undefined;
+        if (graduate) change(graduate);
+    });
+}
+
+// An empty fun fact at the end, up to three.
+export function addGraduateFact(sectionId: string, graduateId: string): DocumentRecipe {
+    return editGraduate(sectionId, graduateId, (graduate) => {
+        const facts = (graduate.facts ??= []);
+        if (facts.length < GRADUATE_MAX_FACTS) facts.push('');
+    });
+}
+
+export function setGraduateFact(sectionId: string, graduateId: string, index: number, text: string): DocumentRecipe {
+    return editGraduate(sectionId, graduateId, (graduate) => {
+        if (graduate.facts && index >= 0 && index < graduate.facts.length) graduate.facts[index] = text;
+    });
+}
+
+// Removes one fun fact; the last one takes the list with it.
+export function removeGraduateFact(sectionId: string, graduateId: string, index: number): DocumentRecipe {
+    return editGraduate(sectionId, graduateId, (graduate) => {
+        if (!graduate.facts || index < 0 || index >= graduate.facts.length) return;
+        graduate.facts.splice(index, 1);
+        if (graduate.facts.length === 0) delete graduate.facts;
+    });
 }

@@ -2,16 +2,18 @@
 
 import { useTranslations } from 'next-intl';
 
-import { EventGiftFields } from '@/components/event/create/EventGiftFields';
-import { EventTitleField } from '@/components/event/create/EventTitleField';
+import { EventDetailsStep } from '@/components/event/create/EventDetailsStep';
 import { CREATE_EVENT_WIZARD_HEADING_ID } from '@/components/event/create/wizard/createEventWizardIds';
+import { DetailsTimeZone } from '@/components/event/create/wizard/details/DetailsTimeZone';
 import { LitePlanArt } from '@/components/event/create/wizard/details/LitePlanArt';
+import { useCreateEventWizardDetails } from '@/hooks/useCreateEventWizardDetails';
 import { useLiteDetailsStep } from '@/hooks/useLiteDetailsStep';
 
-// A lite plan's details: the plan as guests meet it, then only the title and the gift option.
+// The details of a plan that takes no guests: the plan as guests meet it, then the title, date, place and gift.
 export function LiteDetailsStep() {
     const t = useTranslations('CreateEventPage.wizard.details');
     const { art } = useLiteDetailsStep();
+    const { timeZone } = useCreateEventWizardDetails();
 
     return (
         <div className="flex flex-col gap-5">
@@ -23,13 +25,12 @@ export function LiteDetailsStep() {
                 {t('heading')}
             </h1>
 
-            {/* Title */}
-            <div className="w-full">
-                <EventTitleField />
-            </div>
-
-            {/* Gift */}
-            <EventGiftFields />
+            {/* Fields */}
+            <EventDetailsStep
+                showScheduleHint={false}
+                addressPlaceholder={t('addressPlaceholder')}
+                timezoneField={<DetailsTimeZone {...timeZone} />}
+            />
         </div>
     );
 }

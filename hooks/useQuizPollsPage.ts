@@ -5,9 +5,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
 import { useModuleReadable } from '@/hooks/useModuleReadable';
 import { usePlanUpgradeHref } from '@/hooks/usePlanUpgradeHref';
-import { QUIZ_POLLS_MODULE, useQuizPolls, useQuizPollsResults } from '@/hooks/useQuizPolls';
+import { useQuizPolls, useQuizPollsResults } from '@/hooks/useQuizPolls';
 import { formatDate } from '@/lib/datetime';
-import { defaultSideLabelKeys, type SideLabels } from '@/lib/quizPolls';
+import { defaultSideLabelKeys, hasSides, QUIZ_POLLS_MODULE, type SideLabels } from '@/lib/quizPolls';
 import { routes } from '@/lib/routes';
 import { useActiveEvent, useActiveMember, useIsHost } from '@/providers/EventProvider';
 
@@ -44,6 +44,7 @@ export function useQuizPollsPage() {
         results,
         sides,
         defaultSides,
+        canAskSides: hasSides(event?.eventType, view.data),
         title: copy.name,
         backHref: routes.events.feed(eventId),
         upgradeHref,

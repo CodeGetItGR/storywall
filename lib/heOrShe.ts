@@ -2,6 +2,14 @@ import type { HeOrSheValue, QuizAnswerType, QuizQuestionDto } from '@/lib/api/ty
 import { formatDate } from '@/lib/datetime';
 import { numberFormat } from '@/lib/format';
 
+export const HE_OR_SHE_MODULE = 'he_or_she';
+
+// Boy or Girl?'s query keys. Here, not in the hook, so a server page can seed them.
+export const heOrSheKeys = {
+    view: (eventId: string) => ['events', eventId, 'he-or-she'] as const,
+    results: (eventId: string) => ['events', eventId, 'he-or-she', 'results'] as const,
+};
+
 // Limits the backend enforces (he-or-she-quiz-fe-integration.md). Checked here for UX only.
 export const HE_OR_SHE_MAX_QUESTIONS = 20;
 export const QUIZ_PROMPT_MAX = 200;

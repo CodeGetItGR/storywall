@@ -2,15 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 
-import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
+import { ThemePreviewInvitation } from '@/components/event/create/wizard/theme/ThemePreviewInvitation';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { Modal } from '@/components/ui/modal';
 import { useInvitationThemePreview } from '@/hooks/useInvitationThemePreview';
 
-// The theme full screen, as guests would see it, whatever its status.
+// The theme full screen on the feed, as guests would see it, whatever its status.
 export function InvitationThemePreviewOverlay({ themeId, onCloseAction }: { themeId: string; onCloseAction: () => void }) {
     const t = useTranslations('AdminPage.invitationThemes.previewOverlay');
-    const { state, name, uploadedFonts } = useInvitationThemePreview(themeId);
+    const { state, name } = useInvitationThemePreview(themeId);
 
     return (
         <Modal open onClose={onCloseAction} size="full" closeLabel={t('close')} ariaLabel={name ?? t('close')}>
@@ -27,12 +27,7 @@ export function InvitationThemePreviewOverlay({ themeId, onCloseAction }: { them
 
                 {/* Invitation */}
                 {state.status === 'ready' && (
-                    <InvitationRenderer
-                        document={state.preview.document}
-                        theme={state.preview.theme}
-                        media={state.preview.media}
-                        uploadedFonts={uploadedFonts}
-                    />
+                    <ThemePreviewInvitation event={state.feed.event} layout={state.feed.layout} />
                 )}
             </Modal.Body>
         </Modal>

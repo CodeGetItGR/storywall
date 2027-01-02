@@ -26,7 +26,8 @@ export function PlanModuleGridCell({
     if (cell.kind === 'unsupported') return <td className="px-2.5 py-2" />;
     if (failed) return <td className="px-2.5 py-2 text-[11px] text-status-danger">{t('columnError')}</td>;
 
-    const settings = configSummary(cell.moduleKey, cell.config, labels);
+    const lockedOn = cell.kind === 'included' ? Object.fromEntries(cell.lockedOnKeys.map((key) => [key, true])) : {};
+    const settings = configSummary(cell.moduleKey, { ...cell.config, ...lockedOn }, labels);
     const unlockLabel =
         cell.kind === 'excluded' && cell.unlock
             ? cell.unlock.billingPeriod === 'ONE_TIME'

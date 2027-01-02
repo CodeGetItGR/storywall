@@ -18,6 +18,15 @@ import {
 } from '@/lib/invitation/photoFrameEdits';
 
 type Edit = InvitationEditorState['edit'];
+type DocumentDraft = Parameters<Parameters<Edit>[0]>[0];
+
+// Where a move or zoom is written: on the frame element itself, or (the feed cover's frame, KAN-329) elsewhere.
+export type FramePhotoWrites = {
+    position: (draft: DocumentDraft, elementId: string, position: PhotoPosition) => void;
+    zoom: (draft: DocumentDraft, elementId: string, zoom: number) => void;
+};
+
+const ON_ELEMENT: FramePhotoWrites = { position: setFramePosition, zoom: setFrameZoom };
 type PanStart = PhotoPosition & { key: string; width: number; height: number };
 
 // How much one wheel notch (100px of scroll) zooms.
@@ -33,7 +42,8 @@ const ARROWS: Record<string, { x: number; y: number }> = {
 // Moving and zooming the photo inside a frame, as the old editor did. A mouse or
 // pen drags the photo itself; on a phone a swipe scrolls the page, so the move
 // button drags it and two fingers zoom. The wheel and the buttons zoom too.
-export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit) {
+// fingerMoves: one finger drags the photo too, where the page has no need to scroll.
+export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit, writes: FramePhotoWrites = ON_ELEMENT, fingerMoves = false) {
     const surfaceRef = useRef<HTMLDivElement>(null);
     const latest = useRef(element);
     useEffect(() => {
@@ -50,16 +60,16 @@ export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit) {
 
     const pan = useCallback(
         (delta: DragDelta, from: PanStart) => {
-            edit((draft) => setFramePosition(draft, id, pannedPosition(from, delta, from)), from.key, { gesture: true });
+            edit((draft) => writes.position(draft, id, pannedPosition(from, delta, from)), from.key, { gesture: true });
         },
-        [edit, id],
+        [edit, id, writes],
     );
 
     const zoomTo = useCallback(
         (zoom: number, key?: string) => {
-            edit((draft) => setFrameZoom(draft, id, zoom), key, key ? { gesture: true } : undefined);
+            edit((draft) => writes.zoom(draft, id, zoom), key, key ? { gesture: true } : undefined);
         },
-        [edit, id],
+        [edit, id, writes],
     );
 
     const zoomKey = useRef('');
@@ -67,9 +77,9 @@ export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit) {
 
     useGesture(
         {
-            onDrag: ({ first, movement: [x, y], event, memo, cancel }) => {
-                // A finger on the photo scrolls the page; only the move button moves it.
-                if ('pointerType' in event && event.pointerType === 'touch') {
+            onDrag: ({ first, movement: [x, y], event, memo, cancel, pinching }) => {
+                // A finger on the photo scrolls the page, unless it moves the photo here. Two fingers only zoom.
+                if (pinching || (!fingerMoves && 'pointerType' in event && event.pointerType === 'touch')) {
                     cancel();
                     return memo;
                 }
@@ -118,11 +128,11 @@ export function useFramePhotoTools(element: PhotoFrameElement, edit: Edit) {
             const { imageX, imageY } = latest.current;
             edit(
                 (draft) =>
-                    setFramePosition(draft, id, { imageX: steppedPercent(imageX, arrow.x * step), imageY: steppedPercent(imageY, arrow.y * step) }),
+                    writes.position(draft, id, { imageX: steppedPercent(imageX, arrow.x * step), imageY: steppedPercent(imageY, arrow.y * step) }),
                 `frame-pan:${id}:keys`,
             );
         },
-        [edit, id],
+        [edit, id, writes],
     );
 
     const zoom = Math.max(FRAME_ZOOM.min, element.zoom);

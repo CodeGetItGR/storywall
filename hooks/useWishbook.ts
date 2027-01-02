@@ -9,15 +9,8 @@ import { endpoints } from '@/lib/api/endpoints';
 import type { Page } from '@/lib/api/pagination';
 import type { WishbookEntryEditDto, WishbookEntryRequestDto, WishbookEntryResponseDto } from '@/lib/api/types';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
+import { WISHBOOK_PAGE_SIZE, wishbookKeys } from '@/lib/wishbook/queries';
 import { buildWishFormData } from '@/lib/wishbook/voice';
-
-export const WISHBOOK_PAGE_SIZE = 20;
-export const wishbookKeys = {
-    list: (eventId: string) => ['events', eventId, 'wishbook'] as const,
-    count: (eventId: string) => ['events', eventId, 'wishbook', 'count'] as const,
-    // Under the list key on purpose: invalidating the list (a write, a delete) refreshes this too.
-    mine: (eventId: string) => ['events', eventId, 'wishbook', 'mine'] as const,
-};
 
 // Hosts and co-hosts only: the API answers 403 to anyone else. Pass null for a guest.
 export function useWishbook(eventId: string | null) {

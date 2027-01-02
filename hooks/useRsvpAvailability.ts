@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { usePlanNameList } from '@/hooks/usePlanName';
 import { isModuleAvailable } from '@/lib/eventLifecycle';
 import { findPlansUnlockingModule } from '@/lib/planTiers';
 import { useActiveEvent, useIsHost } from '@/providers/EventProvider';
@@ -17,11 +18,8 @@ export function useRsvpAvailability() {
     const { data: appConfig } = useAppConfig();
 
     const isAvailable = isModuleAvailable(activeEvent?.modules, 'rsvp');
-    const unlockPlanNames = isHost
-        ? findPlansUnlockingModule(appConfig?.planTiers ?? [], 'rsvp')
-              .map((plan) => plan.name)
-              .join(', ')
-        : '';
+    const planNames = usePlanNameList();
+    const unlockPlanNames = isHost ? planNames(findPlansUnlockingModule(appConfig?.planTiers ?? [], 'rsvp')) : '';
 
     return {
         isAvailable,

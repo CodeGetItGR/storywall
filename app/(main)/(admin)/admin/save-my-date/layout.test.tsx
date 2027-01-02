@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const release = vi.hoisted(() => ({ shown: true }));
-vi.mock('@/lib/saveMyDateRelease', () => ({ showsSaveMyDate: () => release.shown }));
 vi.mock('next/navigation', () => ({
     notFound: () => {
         throw new Error('NEXT_NOT_FOUND');
@@ -16,17 +14,14 @@ import SaveMyDateAdminLayout, { metadata } from './layout';
 import SaveMyDateAdminPage from './page';
 
 afterEach(() => {
-    release.shown = true;
+    vi.unstubAllEnvs();
 });
 
-// KAN-201: the Save my date admin follows Save my date's release switch, and is never indexed.
+// KAN-201: the Save my date admin opens everywhere, the production site included, and is never indexed.
 describe('Save my date admin route', () => {
-    it('404s where Save my date is hidden', () => {
-        release.shown = false;
-        expect(() => SaveMyDateAdminLayout({ children: null })).toThrow('NEXT_NOT_FOUND');
-    });
-
-    it('renders where Save my date shows, noindex', () => {
+    it('renders on the production site, noindex', () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_APP_ENV', '');
         expect(SaveMyDateAdminLayout({ children: null })).toBeTruthy();
         expect(metadata.robots).toMatchObject({ index: false });
     });

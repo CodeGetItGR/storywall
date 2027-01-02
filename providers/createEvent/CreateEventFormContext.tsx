@@ -4,6 +4,7 @@ import type React from 'react';
 import { createContext, useContext } from 'react';
 
 import type { CreateEventGift } from '@/hooks/useCreateEventGift';
+import type { WizardSaveMyDateThemes } from '@/hooks/useWizardSaveMyDateThemes';
 import type {
     AppEventTypeResponseDto,
     AppMediaConfigDto,
@@ -16,6 +17,8 @@ import type {
     ProjectedCoverageDto,
     ThemePresetDto,
 } from '@/lib/api/types';
+import type { SingleProduct } from '@/lib/site/combinations';
+import type { CreateEventTrialView } from '@/providers/createEvent/CreateEventTrialContext';
 
 export type CreateEventStep = 'type' | 'plan' | 'details' | 'theme' | 'account' | 'overview';
 
@@ -38,8 +41,10 @@ export interface CreateEventFormValue {
     // The steps shown for the current type and plan (details unless the plan asks for nothing there, the theme
     // step only when there is one to pick).
     steps: CreateEventStep[];
-    // The plan asks for the date and place. When it doesn't, the title and gift are asked on the overview step.
-    asksDetails: boolean;
+    // The plan asks for the date. When it doesn't, the old page asks for the title and gift on the overview step.
+    asksDate: boolean;
+    // The plan asks for the place too: only one with posts does.
+    asksVenue: boolean;
     // The step the plan step continues to.
     stepAfterPlan: CreateEventStep;
 
@@ -63,6 +68,8 @@ export interface CreateEventFormValue {
     onSelectPlanDuration: (code: string, optionId: string) => void;
     isPlansLoading: boolean;
     canContinuePlan: boolean;
+    // What was asked for and isn't sold for this event type.
+    missingProducts: readonly SingleProduct[];
 
     // Details step
     title: string;
@@ -96,6 +103,8 @@ export interface CreateEventFormValue {
     // Null for "No theme".
     selectedThemePresetId: string | null;
     onSelectThemePreset: (presetId: string | null) => void;
+    // The wizard's Save my date themes (KAN-345), used instead of the wall presets when `uses`.
+    saveMyDateThemes: WizardSaveMyDateThemes & { uses: boolean };
 
     // "Buy as a gift", on plans that can be given.
     gift: CreateEventGift;
@@ -112,7 +121,7 @@ export interface CreateEventFormValue {
     checkoutCodeError: string | null;
     isCheckingCheckoutCode: boolean;
     onCheckoutCodeChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    applyCheckoutCode: () => void;
+    applyCheckoutCode: () => Promise<void>;
     clearCheckoutCode: () => void;
 
     // Withdrawal consent and partner credit (both required to submit)
@@ -125,6 +134,12 @@ export interface CreateEventFormValue {
     partnerBrandingNotice: PartnerBrandingNoticeDto | null;
     partnerBrandingAccepted: boolean;
     onPartnerBrandingChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+
+    // Creates the event unpaid and opens its invitation. Offered on a product with the invitation, never for a gift.
+    canDesignFirst: boolean;
+    designFirst: () => Promise<void>;
+    // Publishing a design made before there was an event; null in an ordinary run.
+    trial: CreateEventTrialView | null;
 
     isSubmitPending: boolean;
     isEmailVerified: boolean;

@@ -135,13 +135,13 @@ describe('SuspendedEventRouteGuard', () => {
         expect(screen.queryByRole('link', { name: 'billingLink' })).toBeNull();
     });
 
-    it('shows the primary host only the billing tab, without purchases, in billing mode', () => {
+    it('shows the primary host only the billing tab, without purchases, in billing mode', async () => {
         nav.search = 'view=billing';
         state.event = suspendedEvent;
         render(<SuspendedEventRouteGuard>page</SuspendedEventRouteGuard>);
         expect(screen.queryByText('page')).toBeNull();
         expect(screen.queryByRole('heading', { name: 'title' })).toBeNull();
-        expect(screen.getByRole('heading', { name: 'billingTitle' })).toBeTruthy();
+        expect(await screen.findByRole('heading', { name: 'billingTitle' })).toBeTruthy();
         const tab = screen.getByText(/^billing-tab /).textContent ?? '';
         expect(tab).toContain('"eventId":"e-1"');
         expect(tab).toContain('"canPurchase":true');
@@ -149,11 +149,11 @@ describe('SuspendedEventRouteGuard', () => {
         expect(screen.getByRole('link', { name: 'billingBack' }).getAttribute('href')).toBe('/events/e-1/feed');
     });
 
-    it('treats a closed (soft-deleted) StoryWall as deleted on the billing tab', () => {
+    it('treats a closed (soft-deleted) StoryWall as deleted on the billing tab', async () => {
         nav.search = 'view=billing';
         state.event = { ...suspendedEvent, deletedAt: '2026-10-03T10:00:00Z' };
         render(<SuspendedEventRouteGuard>page</SuspendedEventRouteGuard>);
-        expect(screen.getByText(/^billing-tab /).textContent).toContain('"isDeleted":true');
+        expect((await screen.findByText(/^billing-tab /)).textContent).toContain('"isDeleted":true');
     });
 
     it('keeps a co-host on the suspended view in billing mode', () => {

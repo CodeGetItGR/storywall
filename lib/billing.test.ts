@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CoverageOptionResponseDto, OrderSummaryDto, PlanTierResponseDto } from '@/lib/api/types';
+import type { CheckoutResponseDto, CoverageOptionResponseDto, OrderSummaryDto, PlanTierResponseDto } from '@/lib/api/types';
+import { writeConsent } from '@/lib/consent';
 
 import {
     activePromoPriceMinor,
@@ -8,8 +9,10 @@ import {
     discountedAmountMinor,
     formatMoney,
     isCampaignDiscountLive,
+    isCodeOutbidBySale,
     isOrderPaidByAnother,
     lastWithdrawalMoment,
+    navigateToCheckout,
     nextCampaignBoundary,
     paidBillingTotal,
     partnerBrandingCheckoutFields,
@@ -125,6 +128,25 @@ describe('plan promotions', () => {
     });
 });
 
+describe('isCodeOutbidBySale', () => {
+    const campaign = { source: 'PLAN_PROMOTION' as const, label: 'Black Friday', percent: 30, campaignId: 'c-1' };
+    const code = { source: 'CODE' as const, label: 'PARTNER', percent: 10 };
+
+    it('is true when the sale priced the plan and the code took nothing off', () => {
+        expect(isCodeOutbidBySale({ discounts: [campaign] })).toBe(true);
+    });
+
+    it('is false when the code priced the plan', () => {
+        expect(isCodeOutbidBySale({ discounts: [code] })).toBe(false);
+        expect(isCodeOutbidBySale({ discounts: [{ ...campaign, campaignId: null }, code] })).toBe(false);
+    });
+
+    it('is false without a sale', () => {
+        expect(isCodeOutbidBySale({ discounts: [] })).toBe(false);
+        expect(isCodeOutbidBySale({ discounts: [{ ...campaign, campaignId: undefined }] })).toBe(false);
+    });
+});
+
 describe('pending checkout', () => {
     it('keeps where to go once paid, only when it is a path in the app', () => {
         rememberPendingCheckout('evt-1', 'ord-1', 'PREMIUM', '/save-my-date/editor/draft-1?publish=1');
@@ -199,5 +221,65 @@ describe('partnerBrandingCheckoutFields', () => {
 
     it('sends a refusal as false rather than leaving it out', () => {
         expect(partnerBrandingCheckoutFields(notice, false)).toEqual({ acceptsPartnerBranding: false, partnerBrandingNoticeVersion: '2026-10-08' });
+    });
+});
+
+describe('navigateToCheckout', () => {
+    const checkout = {
+        orderId: 'order-3',
+        redirectUrl: 'https://checkout.stripe.com/x',
+        breakdown: { kind: 'EXTENSION', totalMinor: 1500, currency: 'EUR' },
+    } as CheckoutResponseDto;
+
+    beforeEach(() => vi.useFakeTimers());
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        delete window.ttq;
+        document.cookie = 'sw_consent=; Max-Age=0; Path=/';
+    });
+
+    it('reports the checkout start to TikTok before leaving', () => {
+        vi.stubEnv('NEXT_PUBLIC_TIKTOK_PIXEL_ID', 'TT-TEST');
+        writeConsent({ ads: true, analytics: false });
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', checkout);
+
+        const tracked = (Array.from(window.ttq as unknown[]) as unknown[][]).filter(([command]) => command === 'track');
+        expect(tracked[0]?.[1]).toBe('InitiateCheckout');
+        expect(assign).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(300);
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+    });
+
+    it('leaves at once when nothing was tracked', () => {
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', checkout);
+
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+    });
+
+    it('leaves all the same when tracking throws', () => {
+        vi.stubEnv('NEXT_PUBLIC_TIKTOK_PIXEL_ID', 'TT-TEST');
+        writeConsent({ ads: true, analytics: false });
+        Object.defineProperty(window, 'ttq', {
+            configurable: true,
+            get() {
+                throw new Error('boom');
+            },
+        });
+        const assign = vi.fn();
+        vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://www.storywall.gr', assign });
+
+        navigateToCheckout('event-1', checkout);
+
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/x');
+        delete (window as { ttq?: unknown }).ttq;
     });
 });

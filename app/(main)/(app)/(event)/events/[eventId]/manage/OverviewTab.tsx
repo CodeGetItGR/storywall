@@ -1,9 +1,11 @@
 import { InviartOverviewSection } from '@/components/inviart/InviartOverviewSection';
 import { ManageDraftOverviewSkeleton } from '@/components/manage/ManageSkeletons';
+import { FeedEditBannerSection } from '@/components/manage/overview/FeedEditBannerSection';
 import { OverviewJourney } from '@/components/manage/overview/OverviewJourney';
 import { OverviewDraftPanel } from '@/components/manage/OverviewDraftPanel';
 import { ThemePicker } from '@/components/manage/ThemePicker';
 import { useEventOverviewPlan } from '@/hooks/useEventOverviewPlan';
+import { usePlanName } from '@/hooks/usePlanName';
 import type {
     EventDetailResponseDto,
     EventModuleResponseDto,
@@ -15,6 +17,7 @@ import type {
     PlanTierResponseDto,
     PlatformModuleResponseDto,
 } from '@/lib/api/types';
+import { isDraftWithInvitation } from '@/lib/draftInvitation';
 import { eventCapabilities } from '@/lib/eventCapabilities';
 
 export default function OverviewTab({
@@ -51,6 +54,7 @@ export default function OverviewTab({
     cancelledCheckout: boolean;
     canPurchase: boolean;
 }) {
+    const planName = usePlanName();
     const {
         currentPlan,
         currentOption,
@@ -58,6 +62,7 @@ export default function OverviewTab({
         durationOptions,
         durationUnavailable,
         selectedAddons,
+        sellsAddons,
         activationTotal,
         isBillingLoading,
         wishlistAvailable,
@@ -82,7 +87,7 @@ export default function OverviewTab({
                 eventType={eventType}
                 startAt={schedule.startAt}
                 endAt={schedule.endAt}
-                asksStartDate={eventCapabilities(event)?.showsDetailsSettings ?? true}
+                asksVenue={eventCapabilities(event)?.takesGuests ?? true}
                 projectedCoverage={schedule.projectedCoverage}
                 currentPlan={currentPlan}
                 currentOption={currentOption}
@@ -92,9 +97,11 @@ export default function OverviewTab({
                 canPurchase={canPurchase}
                 currency={currentPlan?.priceCurrency ?? 'EUR'}
                 selectedAddons={selectedAddons}
+                sellsAddons={sellsAddons}
                 activationTotal={currentPlan?.priceCurrency ? activationTotal : null}
                 wishlistAvailable={wishlistAvailable}
                 cancelledCheckout={cancelledCheckout}
+                designsInvitation={isDraftWithInvitation(event)}
                 // A draft has no settings tab, so its theme is picked here. Hosts may edit a draft.
                 themeSection={<ThemePicker event={event} canWrite />}
             />
@@ -107,7 +114,15 @@ export default function OverviewTab({
     return (
         <div className="flex flex-col gap-8">
             {/* Journey */}
-            <OverviewJourney event={event} eventUsage={eventUsage} planName={currentPlan?.name ?? null} counts={counts} />
+            <OverviewJourney
+                event={event}
+                eventUsage={eventUsage}
+                planName={currentPlan ? planName(currentPlan) : (eventUsage?.planTierName ?? null)}
+                counts={counts}
+            />
+
+            {/* Customize the feed */}
+            <FeedEditBannerSection event={event} eventStatus={eventStatus} paidServices={paidServices} modules={modules} currentPlan={currentPlan} />
 
             {/* INVIART */}
             <InviartOverviewSection eventType={eventType} />

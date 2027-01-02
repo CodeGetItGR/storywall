@@ -4,6 +4,11 @@ import type { DiscountCampaignLiveDto, GuestOfferDto } from '@/lib/api/types';
 import type { Campaign } from '@/lib/campaignVisits';
 import { routes } from '@/lib/routes';
 
+// The guest offer card's query key. Here, not in the hook, so a server page can seed it.
+export const guestOfferKeys = {
+    card: (eventId: string) => ['events', eventId, 'guest-offer'] as const,
+};
+
 // Campaign parameters, so a sign-up that starts from the card shows up as such in the sign-up sources.
 export const GUEST_OFFER_CAMPAIGN: Campaign = { utmSource: 'storywall', utmMedium: 'feed', utmCampaign: 'guest-offer' };
 

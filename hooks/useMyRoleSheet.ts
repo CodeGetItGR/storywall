@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useRolePromptOnce } from '@/hooks/useRolePromptOnce';
 import { useMyVendorRole } from '@/hooks/useVendors';
+import { guideAsksRole, isSetupRequest } from '@/lib/invitationSetup/opening';
 import { canEditOwnRole, memberHasRole, ROLE_SHEET_PARAM, ROLE_SHEET_VALUE, withoutRoleSheetParam } from '@/lib/memberRoles';
 import { subscribeMyRoleSheetRequests } from '@/lib/myRoleSheetRequests';
 import { replacePageUrl } from '@/lib/overlayHistory';
@@ -56,8 +57,10 @@ export function useMyRoleSheet() {
 
     const feedPath = activeEvent ? routes.events.feed(activeEvent.id) : null;
     const noRole = member ? !memberHasRole(member) : false;
+    // The invitation's setup guide asks its host itself, so no pop-up opens over it or right after it.
+    const inGuide = isHost && (isSetupRequest(searchParams) || (activeEvent !== null && guideAsksRole(activeEvent, member?.id ?? null)));
     useRolePromptOnce({
-        active: enabled && feedPath !== null && pathname === feedPath && !open && !pending && !requested && noRole,
+        active: enabled && feedPath !== null && pathname === feedPath && !open && !pending && !requested && noRole && !inGuide,
         memberId: member?.id ?? null,
         onPromptAction: openSheet,
     });

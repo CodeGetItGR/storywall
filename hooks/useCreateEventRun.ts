@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CreateEventFlowMode } from '@/hooks/useCreateEventStepNavigation';
 import { useResetOnBfcacheRestore } from '@/hooks/useResetOnBfcacheRestore';
@@ -10,17 +10,20 @@ import {
     CREATE_EVENT_CODE_PARAM,
     CREATE_EVENT_OPTION_PARAM,
     CREATE_EVENT_PLAN_PARAM,
+    CREATE_EVENT_PRODUCT_PARAM,
     CREATE_EVENT_RUN_PARAM,
     CREATE_EVENT_TYPE_PARAM,
     newCreateEventRunId,
     readCreateEventCheckout,
     rememberCreateEventCheckout,
 } from '@/lib/createEventSteps';
-import { readCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { clearCreateEventWizardDraft, readCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 import { replaceWizardEntry } from '@/lib/createEventWizardHistory';
 import { withWizardParams } from '@/lib/createEventWizardUrl';
 import { replacePageUrl } from '@/lib/overlayHistory';
 import { routes } from '@/lib/routes';
+import { parseSiteProduct } from '@/lib/site/products';
+import { useCreateEventTrialContext } from '@/providers/createEvent/CreateEventTrialContext';
 
 // How long a step back past a wizard entry may take before the host is sent to
 // the draft instead (there may be nothing to go back to).
@@ -38,14 +41,20 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
     const searchParams = useSearchParams();
     const run = searchParams.get(CREATE_EVENT_RUN_PARAM);
     const step = searchParams.get('step');
-    // Kept so the form, which mounts once the run is known, opens on the linked type, plan, duration and code.
+    // Kept so the form, which mounts once the run is known, opens on the linked type, product, plan, duration and code.
     const type = searchParams.get(CREATE_EVENT_TYPE_PARAM);
+    const product = parseSiteProduct(searchParams.get(CREATE_EVENT_PRODUCT_PARAM));
     const plan = searchParams.get(CREATE_EVENT_PLAN_PARAM);
     const option = searchParams.get(CREATE_EVENT_OPTION_PARAM);
     const code = searchParams.get(CREATE_EVENT_CODE_PARAM);
+    // A design being published has answers of its own, and is always what Back from checkout opens.
+    const trialId = useCreateEventTrialContext()?.id ?? null;
     // The run found to have no checkout. Storage is read after mount, so the
     // server render and hydration show the loading state.
     const [checkedRun, setCheckedRun] = useState<string | null>(null);
+
+    // The run this page is already leaving for its draft: the effect running again must not step back out of the page.
+    const leavingRun = useRef<string | null>(null);
 
     // A page restored from the back/forward cache still shows the form: check again.
     useResetOnBfcacheRestore(useCallback(() => setCheckedRun(null), []));
@@ -58,15 +67,15 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
             const write = window.setTimeout(() => {
                 if (mode === 'wizard') {
                     // The wizard lives on whatever page it opened over; a saved run carries on.
-                    const nextRun = readCreateEventWizardDraft()?.run ?? newCreateEventRunId();
+                    const nextRun = readCreateEventWizardDraft(trialId)?.run ?? newCreateEventRunId();
                     replaceWizardEntry(withWizardParams(new URL(window.location.href), { run: nextRun }));
                     return;
                 }
-                replacePageUrl(routes.events.new({ step, run: newCreateEventRunId(), type, plan, option, code }));
+                replacePageUrl(routes.events.new({ step, run: newCreateEventRunId(), type, product, plan, option, code }));
             });
             return () => window.clearTimeout(write);
         }
-        if (checkedRun === run) return;
+        if (checkedRun === run || leavingRun.current === run) return;
 
         const checkout = readCreateEventCheckout(run);
         if (!checkout) {
@@ -75,10 +84,15 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
             return;
         }
 
-        const draftPage = routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
+        const draftPage = checkout.designed
+            ? routes.events.feed(checkout.eventId, trialId ? { view: 'invitation' } : {})
+            : routes.events.manage(checkout.eventId, { tab: 'overview', cancelled: true });
         if (!checkout.returned) {
-            rememberCreateEventCheckout(run, checkout.eventId, true);
+            leavingRun.current = run;
+            rememberCreateEventCheckout(run, checkout.eventId, { returned: true, designed: checkout.designed });
             clearPendingCheckout(checkout.eventId);
+            // Reloaded before the answers were cleared: the next wizard would take this run up again.
+            if (checkout.designed && readCreateEventWizardDraft(trialId)?.run === run) clearCreateEventWizardDraft(trialId);
             router.replace(draftPage);
             return;
         }
@@ -86,7 +100,7 @@ export function useCreateEventRun(mode: CreateEventFlowMode = 'legacy'): { isRea
         window.history.back();
         const fallback = window.setTimeout(() => router.replace(draftPage), STEP_BACK_FALLBACK_MS);
         return () => window.clearTimeout(fallback);
-    }, [checkedRun, code, mode, option, plan, router, run, step, type]);
+    }, [checkedRun, code, mode, option, plan, product, router, run, step, trialId, type]);
 
     return { isReady: Boolean(run) && checkedRun === run };
 }

@@ -4,6 +4,7 @@ import { Upload } from 'lucide-react';
 import { type ChangeEvent, useCallback, useId } from 'react';
 
 import { SECONDARY_BUTTON_CLASS } from '@/components/saveMyDate/editor/settings/SettingsControls';
+import { MediaFileInput } from '@/components/ui/MediaFileInput';
 import { THEME_ASSET_ACCEPT } from '@/lib/invitation/themeAssets';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +33,7 @@ export function AssetFileButton({ label, onFiles, multiple = false, disabled = f
         <label htmlFor={id} className={cn(SECONDARY_BUTTON_CLASS, 'cursor-pointer', disabled && 'pointer-events-none opacity-50', className)}>
             <Upload aria-hidden="true" />
             {label}
-            <input id={id} type="file" accept={THEME_ASSET_ACCEPT} multiple={multiple} disabled={disabled} onChange={change} className="sr-only" />
+            <MediaFileInput id={id} accept={THEME_ASSET_ACCEPT} multiple={multiple} disabled={disabled} onChange={change} className="sr-only" />
         </label>
     );
 }

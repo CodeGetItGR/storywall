@@ -3,6 +3,7 @@ import { expect } from 'storybook/test';
 
 import { EVERY_SECTION_DOCUMENT, hiddenDate, onDark, STORY_THEME, storyDocument, storyInvitationMedia, storySection } from '@/.storybook/invitation';
 import { InvitationRenderer } from '@/components/saveMyDate/invitation/InvitationRenderer';
+import { themeWithHostTypography } from '@/lib/invitation/hostTypography';
 import { SAMPLE_THEME } from '@/lib/invitation/samples';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
@@ -42,10 +43,13 @@ export const HiddenSectionsStayOut: Story = {
     },
 };
 
+// A host's font pairing (KAN-338), merged into the theme as the editor and the published page do.
+const STORY_PAIRING = { id: 'story-preset', name: 'Story', titleFont: 'Georgia,serif', bodyFont: 'Arial,sans-serif', buttonFont: null };
+
 export const HostFonts: Story = {
     args: {
-        document: storyDocument(shown, { typographyPresetId: 'story-preset' }),
-        hostPreset: { titleFont: 'Georgia,serif', bodyFont: 'Arial,sans-serif' },
+        document: storyDocument(shown, { typographyPresetId: STORY_PAIRING.id }),
+        theme: themeWithHostTypography(STORY_THEME, STORY_PAIRING),
     },
 };
 

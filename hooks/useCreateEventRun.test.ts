@@ -1,12 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCreateEventRun } from '@/hooks/useCreateEventRun';
-import { writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
+import { rememberCreateEventCheckout } from '@/lib/createEventSteps';
+import { type CreateEventWizardDraft, readCreateEventWizardDraft, writeCreateEventWizardDraft } from '@/lib/createEventWizardDraft';
 
-const nav = vi.hoisted(() => ({ search: '' }));
+const nav = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
-    useRouter: () => ({ replace: vi.fn() }),
+    useRouter: () => nav,
     useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -15,11 +17,13 @@ afterEach(() => {
     vi.useRealTimers();
     window.history.replaceState(null, '', '/');
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    nav.replace.mockReset();
 });
 
 describe('useCreateEventRun', () => {
     it('adds a run id after the mount, keeping the step and the linked type, plan and duration', () => {
-        nav.search = 'step=details&type=baby-shower&plan=START&option=o3&code=SUMMER27';
+        nav.search = 'step=details&type=baby-shower&product=ALL&plan=START&option=o3&code=SUMMER27';
         window.history.replaceState(null, '', `/events/new?${nav.search}`);
 
         renderHook(() => useCreateEventRun());
@@ -30,6 +34,7 @@ describe('useCreateEventRun', () => {
         const params = new URLSearchParams(window.location.search);
         expect(params.get('step')).toBe('details');
         expect(params.get('type')).toBe('baby-shower');
+        expect(params.get('product')).toBe('ALL');
         expect(params.get('plan')).toBe('START');
         expect(params.get('option')).toBe('o3');
         expect(params.get('code')).toBe('SUMMER27');
@@ -63,10 +68,47 @@ describe('useCreateEventRun', () => {
         expect(params.get('run')).toMatch(/\w+/);
     });
 
+    it('opens the draft, never the page before the wizard, when its effect runs twice', () => {
+        const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'), { wrapper: StrictMode });
+        expect(nav.replace).toHaveBeenCalledWith('/events/e1/feed');
+        expect(back).not.toHaveBeenCalled();
+        back.mockRestore();
+    });
+
+    it.each([
+        ['manage after a run that went to checkout', {}, '/events/e1/manage?tab=overview&cancelled=true'],
+        ['the invitation after a run that designs first', { designed: true }, '/events/e1/feed'],
+    ])('opens %s', (_name, how, page) => {
+        rememberCreateEventCheckout('r1', 'e1', how);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(nav.replace).toHaveBeenCalledWith(page);
+    });
+
+    // Reloaded right after its event was created, before the answers were cleared.
+    it('forgets the answers of a run that designs first, so the next wizard starts fresh', () => {
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        writeCreateEventWizardDraft({ run: 'r1', title: 'Our wedding', gift: {} } as CreateEventWizardDraft);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(readCreateEventWizardDraft()).toBeNull();
+    });
+
+    it("keeps another run's answers", () => {
+        rememberCreateEventCheckout('r1', 'e1', { designed: true });
+        writeCreateEventWizardDraft({ run: 'r2', title: 'Next', gift: {} } as CreateEventWizardDraft);
+        nav.search = 'create=1&run=r1&step=overview';
+        renderHook(() => useCreateEventRun('wizard'));
+        expect(readCreateEventWizardDraft()?.run).toBe('r2');
+    });
+
     it('in the wizard, resumes the saved run', () => {
         writeCreateEventWizardDraft({
             run: 'saved1', step: 'details', eventType: 'WEDDING', planCode: '', durationPicks: {}, title: 'Our wedding', startAt: '',
-            timezone: '', locationName: '', locationAddress: '', mapsUrl: '', themePresetId: null,
+            timezone: '', locationName: '', locationAddress: '', mapsUrl: '', themePresetId: null, saveMyDateThemeSlug: null,
             gift: { isGift: false, details: { recipientLabel: '', giverDisplayName: '', recipientEmail: '' } }, checkoutCode: '',
         });
         nav.search = 'create=1';

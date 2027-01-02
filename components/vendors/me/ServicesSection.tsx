@@ -29,6 +29,7 @@ export function ServicesSection({
     includedRow,
     canApply,
     icon,
+    plain,
     onAddAction,
     onEditAction,
     onBecomePartnerAction,
@@ -44,6 +45,7 @@ export function ServicesSection({
     includedRow?: ReactNode;
     canApply: boolean;
     icon?: ReactNode;
+    plain?: boolean;
     onAddAction: () => void;
     onEditAction: (item: VendorServiceItemDto) => void;
     onBecomePartnerAction: () => void;
@@ -59,6 +61,7 @@ export function ServicesSection({
             title={t('title')}
             hint={tHints('printPrices')}
             icon={icon}
+            plain={plain}
             action={
                 approved &&
                 !needsProfile && (

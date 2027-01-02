@@ -6,7 +6,7 @@ import { type ChangeEvent, type MouseEvent, useCallback, useMemo, useState } fro
 
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { billingKeys, useAddEventAddon, useAddonCheckout, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
+import { useAddEventAddon, useAddonCheckout, useEventQuote, useRemoveEventAddon } from '@/hooks/useBilling';
 import { useStoragePurchasePaused } from '@/hooks/useBillingWithdrawals';
 import { eventModuleKeys, useEventModules } from '@/hooks/useEventModules';
 import { usePurchaseBlock } from '@/hooks/usePurchaseBlock';
@@ -15,7 +15,15 @@ import { useWithdrawalConsent } from '@/hooks/useWithdrawalConsent';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { EventAddonDto, EventStatus, PlanTierResponseDto } from '@/lib/api/types';
 import { navigateToCheckout } from '@/lib/billing';
-import { featureAddonMode, featureAddonOffers, featureAddonsTotalMinor, isStaleOfferRefusal, pickedFeatureAddons } from '@/lib/featureAddons';
+import { billingKeys } from '@/lib/billingKeys';
+import {
+    broughtFeatureAddons,
+    featureAddonMode,
+    featureAddonOffers,
+    featureAddonsTotalMinor,
+    isStaleOfferRefusal,
+    pickedFeatureAddons,
+} from '@/lib/featureAddons';
 import { INCIDENT_MODE } from '@/lib/incident';
 import { ADDONS_PRESELECT_PARAM } from '@/lib/routes';
 
@@ -77,6 +85,7 @@ export function useFeatureAddons({
     // Someone who can't pay (a co-host, the demo, incident mode) sees nothing ticked.
     const selectedCodes = canPurchase ? chosenCodes : NO_CODES;
 
+    const broughtCodes = useMemo(() => broughtFeatureAddons(offers, selectedCodes), [offers, selectedCodes]);
     const picked = useMemo(() => pickedFeatureAddons(offers, selectedCodes), [offers, selectedCodes]);
     const pickedCodes = useMemo(() => picked.map((service) => service.code), [picked]);
     const quoteRequest = useMemo(
@@ -173,6 +182,7 @@ export function useFeatureAddons({
         canPurchase,
         paused,
         selectedCodes,
+        broughtCodes,
         pickedCount: picked.length,
         totalMinor,
         currency,

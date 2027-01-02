@@ -35,6 +35,31 @@ export function getVisualViewportMetrics(
     };
 }
 
+// How much of the page is seen, at its unzoomed size: what the on-screen keyboard takes is not.
+export function shownPageSize(): { width: number; height: number } {
+    const viewport = window.visualViewport;
+    return { width: window.innerWidth, height: viewport ? Math.round(viewport.height * viewport.scale) : window.innerHeight };
+}
+
+// The least height a phone keyboard takes; a browser's own bars coming and going take less.
+const KEYBOARD_MIN_HEIGHT = 120;
+
+type PageSize = ReturnType<typeof shownPageSize>;
+
+// What was seen of the page so far at its width. full: the most, which is without the keyboard; null when the phone was
+// turned with the keyboard open, so that was never seen. least: with it.
+export type KeyboardSeen = { width: number; full: number | null; least: number; open: boolean };
+
+export const keyboardClosed = ({ width, height }: PageSize): KeyboardSeen => ({ width, full: height, least: height, open: false });
+
+// Whether the phone keyboard is open once this much of the page is seen.
+export function keyboardAfter(seen: KeyboardSeen, now: PageSize): KeyboardSeen {
+    if (now.width !== seen.width) return { ...keyboardClosed(now), full: seen.open ? null : now.height, open: seen.open };
+    const least = Math.min(seen.least, now.height);
+    const full = seen.full === null ? (now.height - least >= KEYBOARD_MIN_HEIGHT ? now.height : null) : Math.max(seen.full, now.height);
+    return { width: now.width, full, least, open: full === null || full - now.height >= KEYBOARD_MIN_HEIGHT };
+}
+
 // Below this the page counts as unzoomed; browsers report 1 with float noise.
 const PINCH_ZOOM_MIN_SCALE = 1.01;
 

@@ -100,7 +100,13 @@ export function EventModuleRow({
                 {row.configs.length > 0 && (
                     <ul className="mt-2 space-y-1">
                         {row.configs.map((config) => (
-                            <EventModuleConfigItem key={config.configKey} config={config} editable={editable} onEditAction={onEditConfigAction} />
+                            <EventModuleConfigItem
+                                key={config.configKey}
+                                config={config}
+                                lockedOn={row.lockedOnKeys.includes(config.configKey)}
+                                editable={editable}
+                                onEditAction={onEditConfigAction}
+                            />
                         ))}
                     </ul>
                 )}

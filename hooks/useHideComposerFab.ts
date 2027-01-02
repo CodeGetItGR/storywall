@@ -4,11 +4,13 @@ import { useEffect } from 'react';
 
 import { useMobileChromeActions } from '@/providers/MobileChromeProvider';
 
-export function useHideComposerFab(reason: string) {
+// active: hide it only while true.
+export function useHideComposerFab(reason: string, active = true) {
     const { hideComposerFab, showComposerFab } = useMobileChromeActions();
 
     useEffect(() => {
+        if (!active) return;
         hideComposerFab(reason);
         return () => showComposerFab(reason);
-    }, [hideComposerFab, reason, showComposerFab]);
+    }, [active, hideComposerFab, reason, showComposerFab]);
 }

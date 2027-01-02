@@ -6,12 +6,14 @@ export interface FeedQuickActionSources {
     hasWishbook: boolean;
     canShare: boolean;
     hasVendors: boolean;
+    // The customizable feed is out (KAN-332): the feed is the invitation, so the published standalone one isn't offered.
+    feedIsInvitation: boolean;
 }
 
 // Which of the feed's quick actions the event has, in display order.
 export function feedQuickActionKeys(sources: FeedQuickActionSources): FeedQuickActionKey[] {
     const keys: FeedQuickActionKey[] = [];
-    if (sources.invitationSlug) keys.push('invitation');
+    if (sources.invitationSlug && !sources.feedIsInvitation) keys.push('invitation');
     if (sources.uploadToken) keys.push('photos');
     if (sources.hasWishbook) keys.push('wishbook');
     if (sources.canShare) keys.push('share');

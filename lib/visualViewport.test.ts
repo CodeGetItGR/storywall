@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getPinchZoomBox, getVisualViewportMetrics, isPinchZoomed } from '@/lib/visualViewport';
+import { getPinchZoomBox, getVisualViewportMetrics, isPinchZoomed, keyboardAfter, keyboardClosed } from '@/lib/visualViewport';
 
 describe('getVisualViewportMetrics', () => {
     it('keeps the bottom inset at zero when no typing control is focused', () => {
@@ -53,5 +53,39 @@ describe('isPinchZoomed', () => {
 
     it('is true once the page is zoomed in', () => {
         expect(isPinchZoomed({ scale: 1.5 })).toBe(true);
+    });
+});
+
+describe('keyboardAfter', () => {
+    const seen = (...sizes: [number, number][]) =>
+        sizes
+            .slice(1)
+            .reduce(
+                (before, [width, height]) => keyboardAfter(before, { width, height }),
+                keyboardClosed({ width: sizes[0][0], height: sizes[0][1] }),
+            ).open;
+
+    it('is open once the page is a keyboard shorter, and closed when it is back', () => {
+        expect(seen([412, 780], [412, 480])).toBe(true);
+        expect(seen([412, 780], [412, 480], [412, 780])).toBe(false);
+    });
+
+    it("isn't the browser's own bars coming and going", () => {
+        expect(seen([412, 780], [412, 710])).toBe(false);
+        // Noted with the bars showing: the keyboard is measured from the tallest since.
+        expect(seen([412, 710], [412, 780], [412, 660])).toBe(true);
+    });
+
+    it('stays open when the phone is turned, until the keyboard goes', () => {
+        expect(seen([412, 780], [412, 480], [780, 160])).toBe(true);
+        expect(seen([412, 780], [412, 480], [780, 160], [780, 190])).toBe(true);
+        expect(seen([412, 780], [412, 480], [780, 160], [780, 360])).toBe(false);
+        expect(seen([412, 780], [412, 480], [780, 160], [780, 360], [780, 160])).toBe(true);
+        expect(seen([412, 780], [412, 480], [780, 160], [412, 480])).toBe(true);
+    });
+
+    it('stays closed when the phone is turned without it', () => {
+        expect(seen([412, 780], [780, 360])).toBe(false);
+        expect(seen([412, 780], [780, 360], [780, 160])).toBe(true);
     });
 });

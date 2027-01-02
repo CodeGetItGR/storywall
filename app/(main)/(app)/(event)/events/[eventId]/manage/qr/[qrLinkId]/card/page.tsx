@@ -1,7 +1,6 @@
 import { dehydrate, HydrationBoundary, type QueryClient } from '@tanstack/react-query';
 
 import { qrLinkKeys } from '@/hooks/useQrLinks';
-import { vendorKeys } from '@/hooks/useVendors';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
 import { prefetchQrCardTemplates } from '@/lib/api/prefetchQrCardTemplates';
@@ -9,7 +8,7 @@ import { serverGet, serverGetOrNull } from '@/lib/api/serverFetch';
 import type { QrLinkResponseDto, VendorMeDto } from '@/lib/api/types';
 import { resolveServerEventContext } from '@/lib/auth/serverEventContext';
 import { makeQueryClient } from '@/lib/queryClient';
-import { hasVendorCapability } from '@/lib/vendors';
+import { hasVendorCapability, vendorKeys } from '@/lib/vendors';
 
 import QrCardPage from './PageClient';
 

@@ -69,6 +69,45 @@ describe('CreateEventWizardFooter', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
+    describe('designing first', () => {
+        const review = (over: Record<string, unknown>) => {
+            form.current = {
+                step: 'overview',
+                formId: 'create-form',
+                eventPlans: [PLAN],
+                selectedPlan: PLAN,
+                selectedOption: { id: 'o6', months: 6, priceAmountMinor: 9900 },
+                isSubmitPending: false,
+                isEmailVerified: true,
+                consentSatisfied: false,
+                canDesignFirst: true,
+                designFirst: vi.fn(),
+                ...over,
+            };
+            render(<CreateEventWizardFooter />);
+        };
+        const designFirst = () => screen.queryByRole('button', { name: 'CreateEventPage.wizard.review.designFirst' });
+
+        it('is a second button that works while paying still waits for the consent boxes', () => {
+            review({});
+            expect(screen.getByRole('button', { name: /review.pay/ })).toBeDisabled();
+            expect(designFirst()).toBeEnabled();
+            expect(designFirst()).toHaveAttribute('type', 'button');
+            fireEvent.click(designFirst()!);
+            expect(form.current.designFirst).toHaveBeenCalledTimes(1);
+        });
+
+        it('waits while the event is being created', () => {
+            review({ isSubmitPending: true });
+            expect(designFirst()).toBeDisabled();
+        });
+
+        it('is left out when it is not offered', () => {
+            review({ canDesignFirst: false });
+            expect(designFirst()).toBeNull();
+        });
+    });
+
     it('says Pay with the amount due on review, with the notes above it', () => {
         form.current = {
             step: 'overview',
@@ -85,6 +124,26 @@ describe('CreateEventWizardFooter', () => {
         const button = screen.getByRole('button', { name: /CreateEventPage.wizard.review.pay:.*0\.00/ });
         expect(button).toHaveAttribute('type', 'submit');
         expect(button).toBeEnabled();
+        expect(screen.getByText('consent hint')).toBeInTheDocument();
+    });
+
+    // KAN-205: a run resumed on the review showed "Pay 0.00" until the plans loaded.
+    it('shows a loading button, never Pay 0.00, while the plans load', () => {
+        form.current = {
+            step: 'overview',
+            formId: 'create-form',
+            eventPlans: [],
+            selectedPlan: undefined,
+            selectedOption: null,
+            checkoutCodePreview: null,
+            isSubmitPending: false,
+            isEmailVerified: true,
+            consentSatisfied: true,
+        };
+        render(<CreateEventWizardFooter />);
+        const button = screen.getByRole('button', { name: 'Common.loading' });
+        expect(button).toBeDisabled();
+        expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument();
         expect(screen.getByText('consent hint')).toBeInTheDocument();
     });
 

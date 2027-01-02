@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { SwitchTrack } from '@/components/admin/SwitchTrack';
 import { cn } from '@/lib/utils';
 
 // A controlled switch row: label and supporting text on the left, the switch on
@@ -45,14 +46,7 @@ export function AdminSwitch({
                 </span>
                 {description && <span className="mt-0.5 block text-[11px] leading-snug text-ink-faint">{description}</span>}
             </span>
-            <span
-                className={cn(
-                    'h-5 w-9 shrink-0 rounded-full border p-0.5 transition',
-                    checked ? 'border-primary/30 bg-primary' : 'border-border/60 bg-surface-muted',
-                )}
-            >
-                <span className={cn('block h-4 w-4 rounded-full bg-white shadow-sm transition', checked && 'translate-x-4')} />
-            </span>
+            <SwitchTrack checked={checked} />
         </button>
     );
 }

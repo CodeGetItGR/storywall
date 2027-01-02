@@ -3,8 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useCreateWishbookEntry, useEditWishbookEntry, useMyWishes, useWishbook, wishbookKeys } from '@/hooks/useWishbook';
+import { useCreateWishbookEntry, useEditWishbookEntry, useMyWishes, useWishbook } from '@/hooks/useWishbook';
 import { endpoints } from '@/lib/api/endpoints';
+import { wishbookKeys } from '@/lib/wishbook/queries';
 
 const apiGet = vi.fn();
 const apiPut = vi.fn();

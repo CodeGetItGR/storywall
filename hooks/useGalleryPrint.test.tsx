@@ -16,7 +16,7 @@ vi.mock('next-intl', () => ({
 }));
 
 import { useGalleryPrint } from '@/hooks/useGalleryPrint';
-import { printListKeys } from '@/hooks/usePrintLists';
+import { printListKeys } from '@/lib/printPicks';
 
 const photographer = (vendorId: string): PrintPhotographerDto => ({
     vendorId,

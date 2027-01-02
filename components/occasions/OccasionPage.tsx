@@ -20,6 +20,7 @@ import { occasionLengthValues } from '@/lib/occasions/occasionLength';
 import { occasionPriceValues } from '@/lib/occasions/occasionPrice';
 import type { Occasion } from '@/lib/occasions/occasions';
 import { activeTheme } from '@/lib/occasions/themes';
+import { planNameCopy } from '@/lib/planNames';
 import { qrWeddingPageLive } from '@/lib/qrWeddingPage';
 import { makeQueryClient } from '@/lib/queryClient';
 import { routes } from '@/lib/routes';
@@ -48,7 +49,8 @@ export async function OccasionPage({ locale, occasion }: { locale: Locale; occas
     const copy = await getTranslations({ locale, namespace: `OccasionPages.${occasion.eventType}` });
     const featureKeys = occasionFeatureKeys(config, occasion.eventType, Object.keys(copy.raw('features') as Record<string, unknown>));
     const now = new Date();
-    const price = occasionPriceValues(config, occasion.eventType, locale);
+    const planNames = planNameCopy(await getTranslations({ locale, namespace: 'PlanNames' }));
+    const price = occasionPriceValues(config, occasion.eventType, locale, planNames);
     const length = occasionLengthValues(config, occasion.eventType, locale);
     const campaign = activeCampaign(occasion.eventType, now);
     const demoHref = eventType?.hasDemo ? routes.demoEventType(eventTypeSlug(occasion.eventType)) : null;

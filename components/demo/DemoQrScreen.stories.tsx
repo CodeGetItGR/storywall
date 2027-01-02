@@ -38,7 +38,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The demo's join code: the same choices as a real scan, with the plans in the join card. The gallery
+// The demo's join code: the same choices as a real scan, with the plans in the join row. The gallery
 // code opens the same choices.
 export const JoinCode: Story = {};
 

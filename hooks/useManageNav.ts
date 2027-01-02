@@ -13,7 +13,7 @@ import { useActiveMember } from '@/providers/EventProvider';
 export function useManageNav() {
     const { activeEvent, eventId, isHost } = useEventRouteContext();
     const activeMember = useActiveMember();
-    const { data: appConfig } = useAppConfig();
+    const { data: appConfig, isLoading: plansLoading } = useAppConfig();
     const isDraft = activeEvent.status === 'DRAFT';
     const isDeleted = isEventDeleted(activeEvent);
     const canDelete = isPrimaryHost(activeEvent.hosts, activeMember?.id);
@@ -25,6 +25,7 @@ export function useManageNav() {
         isPrimaryHost: canDelete,
         eventModules: activeEvent.modules,
         planTiers: appConfig?.planTiers ?? [],
+        plansLoading,
     });
     const visibleSections = visibleManageSections({
         canDelete,
@@ -38,6 +39,13 @@ export function useManageNav() {
     const { groups, showDanger } = visibleManageNav(visibleSections, {
         invitationsQr: !isDeleted && !isDraft && showsShareLinks,
         vendors: !isDeleted && !isDraft && readableModuleKeys(activeEvent).has('vendors'),
+        // Save my date's invitation shows the schedule; without the Schedule module the Tools menu has no entry for it
+        // (KAN-328), and a lite event's Tools menu never has one.
+        schedule:
+            !isDeleted &&
+            !isDraft &&
+            isModuleAvailable(activeEvent.modules, 'save_my_date') &&
+            (!takesGuests || !isModuleAvailable(activeEvent.modules, 'schedule')),
     });
 
     return { eventId, isDraft, isDeleted, canDelete, rsvpAvailable, giftSection, visibleSections, groups, showDanger };

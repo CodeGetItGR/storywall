@@ -47,7 +47,6 @@ export type AdminErrorMessageKey =
     | 'moduleNotAvailable'
     | 'moduleCopyIncomplete'
     | 'moduleCopyTooLong'
-    | 'moduleCopyModuleUnsupported'
     | 'eventAlreadySuspended'
     | 'eventAlreadyClosed'
     | 'statementInvalid'
@@ -147,7 +146,6 @@ export function adminErrorMessageKey(error: unknown): AdminErrorMessageKey {
     if (code === ERROR_CODES.MODULE_NOT_AVAILABLE) return 'moduleNotAvailable';
     if (code === ERROR_CODES.MODULE_COPY_INCOMPLETE) return 'moduleCopyIncomplete';
     if (code === ERROR_CODES.MODULE_COPY_TOO_LONG) return 'moduleCopyTooLong';
-    if (code === ERROR_CODES.MODULE_COPY_MODULE_UNSUPPORTED) return 'moduleCopyModuleUnsupported';
     if (code === ERROR_CODES.EVENT_ALREADY_SUSPENDED) return 'eventAlreadySuspended';
     if (code === ERROR_CODES.EVENT_ALREADY_CLOSED) return 'eventAlreadyClosed';
     if (code === ERROR_CODES.MODERATION_DECISION_INVALID) return 'statementInvalid';

@@ -5,28 +5,15 @@ import { useEffect } from 'react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { useModuleReadable } from '@/hooks/useModuleReadable';
-import { vendorKeys } from '@/hooks/useVendors';
 import { attachmentFilename } from '@/lib/adminOrders';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { ERROR_CODES, getErrorCode } from '@/lib/api/errors';
 import type { PrintItemPatch, PrintListArchiveManifestDto, PrintListDto, PrintListItemDto, PrintPicksContextDto } from '@/lib/api/types';
 import { downloadBlob } from '@/lib/download';
+import { printListKeys } from '@/lib/printPicks';
 import { LIVE_CONTENT_STALE_TIME } from '@/lib/queryClient';
-
-// Print picks (spec 2026-10-23). Exported for the server prefetches, which seed the same keys.
-export const printListKeys = {
-    context: (eventId: string) => ['events', eventId, 'print-picks'] as const,
-    host: (eventId: string, vendorId: string) => ['events', eventId, 'print-lists', 'host', vendorId] as const,
-    mine: (eventId: string, vendorId: string) => ['events', eventId, 'print-lists', 'mine', vendorId] as const,
-    guests: (eventId: string) => ['events', eventId, 'print-lists', 'guests'] as const,
-    archive: (eventId: string, listId: string) => ['events', eventId, 'print-lists', 'archive', listId] as const,
-};
-
-// Every print query of every event: the context and all lists (archive manifests included, they carry list contents).
-export function isEventPrintKey(queryKey: QueryKey): boolean {
-    return queryKey[0] === 'events' && (queryKey[2] === 'print-picks' || queryKey[2] === 'print-lists');
-}
+import { vendorKeys } from '@/lib/vendors';
 
 type ItemFields = Pick<PrintListItemDto, 'copies' | 'sizeId' | 'sizeLabel' | 'unitPriceCents'>;
 

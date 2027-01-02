@@ -20,6 +20,11 @@ describe('redactApiPath', () => {
         [`/api/event-invitations/${TOKEN}/preview`, '/api/event-invitations/:inviteToken/preview'],
         [`/api/event-invitations/${TOKEN}/accept`, '/api/event-invitations/:inviteToken/accept'],
         [`/api/partners/${TOKEN}`, '/api/partners/:token'],
+        [`/api/gift-claims/${TOKEN}/claim`, '/api/gift-claims/:token/claim'],
+        [`/api/public/feed/${TOKEN}/rsvp`, '/api/public/feed/:token/rsvp'],
+        ['/api/invitation-trials', '/api/invitation-trials'],
+        [`/api/invitation-trials/${TOKEN}`, '/api/invitation-trials/:trialId'],
+        [`/api/invitation-trials/${TOKEN}/images`, '/api/invitation-trials/:trialId/images'],
         [`/api/events/e1/stream?token=${TOKEN}`, '/api/events/e1/stream'],
         ['/api/events/e1/posts#top', '/api/events/e1/posts'],
     ])('%s → %s', (input, expected) => {
@@ -40,6 +45,11 @@ describe('toRouteTemplate', () => {
 
     it('matches an encoded segment and drops the query', () => {
         expect(toRouteTemplate('/invite/a%20b?next=1', { token: 'a b' })).toBe('/invite/:token');
+    });
+
+    it('hides the id of an invitation that got its address in place, with no params', () => {
+        expect(toRouteTemplate(`/try/${TOKEN}`, {})).toBe('/try/:trialId');
+        expect(toRouteTemplate(`/try/${TOKEN}`, { trialId: TOKEN })).toBe('/try/:trialId');
     });
 
     it('never uses braces or brackets', () => {

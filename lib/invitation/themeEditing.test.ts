@@ -6,10 +6,8 @@ import type { InvitationDocument } from '@/lib/invitation/document';
 import {
     applyTypographyPreset,
     clearSectionFontOverrides,
-    readEditableTheme,
     setThemeFont,
     themeContentRequest,
-    themeSaveMode,
 } from '@/lib/invitation/themeEditing';
 import { PREVIEW_THEME, previewDocument } from '@/lib/saveMyDatePreview';
 
@@ -39,28 +37,6 @@ function theme(overrides: Partial<AdminInvitationThemeDto> = {}): AdminInvitatio
 }
 
 const PRESET = { id: 'p1', name: 'Classic', titleFont: 'Playfair Display', bodyFont: 'Lora', buttonFont: null };
-
-describe('readEditableTheme', () => {
-    it('reads the design, the document and the asset urls', () => {
-        const editable = readEditableTheme(theme());
-        expect(editable).toMatchObject({ id: 't1', status: 'DRAFT', eventType: 'WEDDING', revision: 4 });
-        expect(editable.design.colors).toEqual(BLANK_THEME_DESIGN.colors);
-        expect(editable.media('og')).toBe('https://cdn.test/og.webp');
-        expect(editable.media('missing')).toBeUndefined();
-    });
-
-    it('throws on a design the editor cannot draw', () => {
-        expect(() => readEditableTheme(theme({ design: { colors: 'red' } }))).toThrow();
-    });
-});
-
-describe('themeSaveMode', () => {
-    it('saves a draft as you go and waits for Save on live and hidden themes', () => {
-        expect(themeSaveMode('DRAFT')).toBe('auto');
-        expect(themeSaveMode('ACTIVE')).toBe('manual');
-        expect(themeSaveMode('HIDDEN')).toBe('manual');
-    });
-});
 
 describe('themeContentRequest', () => {
     it('sends the loaded details back with the edited content and revision', () => {

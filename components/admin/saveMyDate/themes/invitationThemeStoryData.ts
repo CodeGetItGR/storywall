@@ -8,6 +8,7 @@ export const storyEventTypes = [
     { eventTypeKey: 'BIRTHDAY', name: { en: 'Birthday', el: 'Γενέθλια' } },
     { eventTypeKey: 'BABY_SHOWER', name: { en: 'Baby shower', el: 'Baby shower' } },
     { eventTypeKey: 'GENDER_REVEAL', name: { en: 'Gender reveal', el: 'Gender reveal' } },
+    { eventTypeKey: 'GRADUATION', name: { en: 'Graduation', el: 'Αποφοίτηση' } },
 ];
 
 export function storyThemeSummary(overrides: Partial<AdminInvitationThemeSummaryDto> = {}): AdminInvitationThemeSummaryDto {

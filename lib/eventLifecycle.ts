@@ -55,6 +55,12 @@ export function isModuleAvailable(modules: EventModuleResponseDto[] | null | und
     return modules?.some((module) => module.moduleKey === moduleKey && module.isAvailable) ?? false;
 }
 
+// The event's schedule (sessions) is open to its host and its invitation: the Schedule module, or Save my date,
+// whose invitation shows it (KAN-328). Guests still need the Schedule module for the Schedule tool.
+export function hostsScheduleAvailable(modules: EventModuleResponseDto[] | null | undefined): boolean {
+    return isModuleAvailable(modules, 'schedule') || isModuleAvailable(modules, 'save_my_date');
+}
+
 // The event's schedule end is in the past. Some endpoints (the theme presets and
 // the theme PUT) refuse an ended event with 5144, so callers use this to not ask.
 // No end, or one that doesn't parse, never counts as ended.

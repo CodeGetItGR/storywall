@@ -16,7 +16,7 @@ import {
     setThemeBackground,
 } from '@/lib/invitation/sectionBackgrounds';
 import type { InvitationSection } from '@/lib/invitation/sections';
-import { type DocumentRecipe, patchStyle, settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
+import { type DocumentRecipe, groupsOfKind, patchStyle, settingMergeKey, settingsGroups } from '@/lib/invitation/sectionSettings';
 import {
     addDressCodeColor,
     addProgramItem,
@@ -29,6 +29,7 @@ import {
     setContactLink,
     setDateLanguage,
     setDateLayout,
+    setGraduatesStyle,
     setLinkButton,
     setLocationMap,
     setPartnerContactLink,
@@ -89,6 +90,16 @@ describe('settingsGroups', () => {
         expect(settingsGroups(withLink, 'admin', SAMPLE_THEME)).toContain('buttons');
     });
 
+    it('puts what a section says before how it looks', () => {
+        const withLink = { ...SAMPLE_SECTIONS.faq, elements: [{ id: 'l1', kind: 'link' as const, text: 'Map', url: '' }] };
+        const groups = settingsGroups(withLink, 'host', SAMPLE_THEME);
+        expect(groups).toEqual(['faqItems', 'buttons', 'faq', 'background']);
+        expect(groupsOfKind(groups, 'inputs')).toEqual(['faqItems', 'buttons']);
+        expect(groupsOfKind(groups, 'style')).toEqual(['faq', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.contact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
+        expect(settingsGroups(SAMPLE_SECTIONS.coupleContact, 'host', SAMPLE_THEME)).toEqual(['contactStyle', 'background']);
+    });
+
     it('leaves out the transition when the theme has none', () => {
         expect(settingsGroups(SAMPLE_SECTIONS.faq, 'admin', { ...SAMPLE_THEME, transitions: [] })).not.toContain('transition');
     });
@@ -135,7 +146,7 @@ describe('date', () => {
             monthNumber: '07',
             yearLabel: '2026',
             yearShort: '26',
-            periodLabel: 'IN THE AFTERNOON',
+            periodLabel: 'IN THE EVENING',
             time: '18:00',
         });
         applyDateLanguage(data, 'el');
@@ -148,6 +159,14 @@ describe('date', () => {
         expect(sectionOf(run(doc, setDateLayout(id, 'calendar')), 'date').data.displayStyle).toBe('calendar');
         const same = run(doc, setDateLanguage(id, SAMPLE_SECTIONS.date.data.displayLanguage));
         expect(sectionOf(same, 'date').data).toEqual(SAMPLE_SECTIONS.date.data);
+    });
+});
+
+describe('Graduates style', () => {
+    it('sets the Graduates style', () => {
+        const doc = documentWith(SAMPLE_SECTIONS.graduates);
+        const id = SAMPLE_SECTIONS.graduates.id;
+        expect(sectionOf(run(doc, setGraduatesStyle(id, 'polaroids')), 'graduates').data.style).toBe('polaroids');
     });
 });
 
@@ -255,9 +274,15 @@ describe('links and colours', () => {
     it('adds up to twelve dress code colours and removes one', () => {
         const id = SAMPLE_SECTIONS.dressCode.id;
         let doc = documentWith(SAMPLE_SECTIONS.dressCode);
-        for (let i = 0; i < 20; i += 1) doc = run(doc, addDressCodeColor(id, '#123456'));
+        for (let i = 0; i < 20; i += 1) doc = run(doc, addDressCodeColor(id, `#1234${10 + i}`));
         expect(sectionOf(doc, 'dressCode').data.colors).toHaveLength(MAX_DRESS_CODE_COLORS);
         expect(sectionOf(run(doc, removeDressCodeColor(id, 0)), 'dressCode').data.colors).toHaveLength(MAX_DRESS_CODE_COLORS - 1);
+    });
+
+    it('adds a dress code colour once, however its code is written', () => {
+        const { id } = SAMPLE_SECTIONS.dressCode;
+        const doc = run(documentWith(SAMPLE_SECTIONS.dressCode), addDressCodeColor(id, '#B8DFD3'));
+        expect(sectionOf(doc, 'dressCode').data.colors).toEqual(['#b8dfd3', '#efe7ec']);
     });
 });
 

@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 
 import { PlanRemovedModules } from '@/components/manage/billing/PlanRemovedModules';
 import { DurationPicker } from '@/components/plan/DurationPicker';
+import { GuestSlider } from '@/components/plan/GuestSlider';
 import { AppLink } from '@/components/ui/AppLink';
 import type { BillingUpgradeRow as BillingUpgradeRowData } from '@/hooks/useBillingUpgradeRows';
 import type { EventTypeConvention } from '@/lib/api/types';
@@ -17,23 +18,32 @@ export function BillingUpgradeRow({
     row,
     eventTypeKey,
     onDurationChangeAction,
+    onGuestsChangeAction,
 }: {
     row: BillingUpgradeRowData;
     eventTypeKey: EventTypeConvention | null;
     onDurationChangeAction: (planCode: string, optionId: string) => void;
+    onGuestsChangeAction: (rowId: string, guests: number) => void;
 }) {
     const t = useTranslations('EventPlanSettingsPage');
-    const changesId = `upgrade-changes-${row.code}`;
+    const nameId = `upgrade-name-${row.id}`;
+    const changesId = `upgrade-changes-${row.id}`;
 
     function handleDurationChange(optionId: string) {
         onDurationChangeAction(row.code, optionId);
+    }
+
+    function handleGuestsChange(guests: number) {
+        onGuestsChangeAction(row.id, guests);
     }
 
     return (
         <li className="flex flex-col gap-3 rounded-[22px] border-[1.5px] border-[#f2c2b2] p-[18px]">
             {/* Plan and price */}
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <h3 className="flex-1 text-[19px] leading-tight font-bold text-ink">{row.name}</h3>
+                <h3 id={nameId} className="flex-1 text-[19px] leading-tight font-bold text-ink">
+                    {row.name}
+                </h3>
                 <p className="text-right">
                     {row.listPriceLabel && (
                         <span className="mr-1.5 text-xs text-ink-muted">
@@ -44,6 +54,9 @@ export function BillingUpgradeRow({
                     <span className="text-[17px] font-bold text-ink tabular-nums">{row.priceLabel}</span>
                 </p>
             </div>
+
+            {/* Guests */}
+            {row.stops.length > 1 && <GuestSlider stops={row.stops} value={row.guests} labelledBy={nameId} onChangeAction={handleGuestsChange} />}
 
             {/* Duration */}
             <DurationPicker options={row.durations} value={row.durationId} onChangeAction={handleDurationChange} variant="segmented" />

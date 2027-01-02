@@ -1,11 +1,11 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
-import { isEventPrintKey } from '@/hooks/usePrintLists';
 import { isAccountRole } from '@/lib/accountRole';
 import { api, ApiError } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import type { VendorServiceItemDto, VendorServiceItemRequestDto } from '@/lib/api/types';
+import { isEventPrintKey } from '@/lib/printPicks';
 
 export const vendorServiceKeys = {
     mine: ['me', 'vendor-profile', 'services'] as const,

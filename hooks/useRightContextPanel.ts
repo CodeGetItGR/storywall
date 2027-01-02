@@ -4,18 +4,22 @@ import { Music4 } from 'lucide-react';
 
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useUpgradeOptions } from '@/hooks/useBilling';
+import { useInvitationViewOpen } from '@/hooks/useFeedMode';
 import { useGallerySummary } from '@/hooks/useGalleryArchive';
 import { useIsPrimaryHost } from '@/hooks/useIsPrimaryHost';
 import { useModuleCopy } from '@/hooks/useModuleCopy';
+import { usePlanName } from '@/hooks/usePlanName';
 import { useEventQrLinks } from '@/hooks/useQrLinks';
 import { type ToolMenuItem, useHostMenuItems, useToolsMenuItems } from '@/hooks/useToolsMenuItems';
 import { useEventUsage } from '@/hooks/useUsage';
 import { useWishbook } from '@/hooks/useWishbook';
 import { eventCapabilities } from '@/lib/eventCapabilities';
 import { isEventDeleted } from '@/lib/eventLifecycle';
+import { eventPlanName } from '@/lib/ownPlan';
 import { findPlanByCode } from '@/lib/planTiers';
 import { isInvitationQrLink } from '@/lib/qrLinks';
 import { routes } from '@/lib/routes';
+import { firstUpgradeWith, hasMoreThan, takesMoreGuests } from '@/lib/upgradeOptions';
 import { useActiveEvent, useEventContextLoading, useIsHost } from '@/providers/EventProvider';
 
 // Gathers everything RightContextPanel renders. Draft events hide every
@@ -37,6 +41,7 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
     const isDeleted = isEventDeleted(activeEvent);
     const { data: eventUsage = null } = useEventUsage(isHost && !isDeleted ? (activeEvent?.id ?? null) : null);
     const { data: appConfig } = useAppConfig();
+    const planName = usePlanName();
 
     const isDraft = activeEvent?.status === 'DRAFT';
     // Only the main host may list upgrades; the server answers 4006 to anyone else.
@@ -64,8 +69,10 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
     const toolItems = useToolsMenuItems();
     // The shared tools menu leaves the playlist out because MobileTabBar gives
     // it its own tab; the desktop host actions have no such tab, so add it here.
+    // Not on the Invitation, as in the phone's ☰ (owner, 2026-12-27).
+    const invitationOpen = useInvitationViewOpen(activeEvent);
     const playlistItems: ToolMenuItem[] =
-        isLiveHost && !liteHome && activeEvent && availableModuleKeys.has('playlist')
+        isLiveHost && !liteHome && !invitationOpen && activeEvent && availableModuleKeys.has('playlist')
             ? [
                   {
                       key: 'playlist',
@@ -84,8 +91,23 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
             ? hostItemsForActions
             : [...hostItemsForActions, ...toolItems.filter((item) => item.key !== 'rsvp'), ...playlistItems];
 
-    const currentPlan = eventUsage ? findPlanByCode(appConfig?.planTiers ?? [], 'EVENT', eventUsage.planTier) : undefined;
-    const nextUpgradeOption = upgradeOptions[0];
+    const planTiers = appConfig?.planTiers ?? [];
+    const currentPlan = eventUsage ? findPlanByCode(planTiers, 'EVENT', eventUsage.planTier) : undefined;
+    // The first upgrade, or once something is full the first with more of it. Storage bought apart stays with the event,
+    // so the plans' own storage is compared.
+    const storageFull = eventUsage && eventUsage.storageLimitBytes !== null && eventUsage.storageBytes >= eventUsage.storageLimitBytes;
+    const membersFull =
+        eventUsage &&
+        (eventCapabilities(activeEvent)?.takesGuests ?? true) &&
+        eventUsage.memberLimit !== null &&
+        eventUsage.memberCount >= eventUsage.memberLimit;
+    const nextUpgrade = firstUpgradeWith(
+        upgradeOptions,
+        planTiers,
+        (plan) =>
+            (!storageFull || hasMoreThan(plan.storageBytes, eventUsage.planStorageBytes ?? eventUsage.storageLimitBytes ?? 0)) &&
+            (!membersFull || takesMoreGuests(plan, eventUsage.memberLimit ?? 0)),
+    );
     const globallyEnabledModules = (appConfig?.modules ?? []).filter((module_) => module_.isEnabled);
     const enabledModuleKeys = new Set(globallyEnabledModules.map((module_) => module_.moduleKey));
     const includedModuleKeys =
@@ -97,8 +119,8 @@ export function useRightContextPanel({ liteHome = false }: { liteHome?: boolean 
         activeEvent,
         isDraft,
         eventUsage,
-        currentPlan,
-        nextUpgradeOption,
+        currentPlanName: eventPlanName(currentPlan, eventUsage, planName),
+        nextPlanName: nextUpgrade && planName(nextUpgrade.plan),
         includedModuleKeys,
         actionItems,
         showRsvpSummary,

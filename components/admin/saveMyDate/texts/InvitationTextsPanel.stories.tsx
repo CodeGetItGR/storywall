@@ -75,6 +75,25 @@ export const EditText: Story = {
     },
 };
 
+// The Photo prompt list: its own texts only.
+export const PhotoPrompts: Story = {
+    play: async ({ canvasElement, globals }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(await canvas.findByRole('button', { name: copyFor(globals).AdminPage.saveMyDate.texts.kinds.photoPrompt }));
+    },
+};
+
+// A new text on the Photo prompt list starts as a photo prompt.
+export const NewPhotoPrompt: Story = {
+    play: async ({ canvasElement, globals }) => {
+        const canvas = within(canvasElement);
+        const copy = copyFor(globals).AdminPage.saveMyDate.texts;
+        await userEvent.click(await canvas.findByRole('button', { name: copy.kinds.photoPrompt }));
+        await userEvent.click(await canvas.findByRole('button', { name: copy.create }));
+        await waitForOpen('dialog');
+    },
+};
+
 export const NewText: Story = {
     play: async ({ canvasElement, globals }) => {
         const canvas = within(canvasElement);

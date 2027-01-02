@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { useAuth } from '@/hooks/useAuth';
 import { eventKeys } from '@/hooks/useEvent';
-import { useModuleReadable } from '@/hooks/useModuleReadable';
+import { useModuleReadableForSetup } from '@/hooks/useModuleReadableForSetup';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { normalizeList } from '@/lib/api/pagination';
@@ -18,7 +18,9 @@ export const eventSessionKeys = {
 export function useEventSessions(eventId: string | null) {
     const queryClient = useQueryClient();
     const { isAuthenticated } = useAuth();
-    const scheduleReadable = useModuleReadable(eventId, 'schedule');
+    // Save my date opens the sessions to its host too (KAN-328).
+    const scheduleReadable = useModuleReadableForSetup(eventId, 'schedule');
+    const saveMyDateReadable = useModuleReadableForSetup(eventId, 'save_my_date');
 
     return useQuery({
         queryKey: eventSessionKeys.list(eventId ?? ''),
@@ -31,7 +33,7 @@ export function useEventSessions(eventId: string | null) {
         initialData: () =>
             eventId ? (queryClient.getQueryData<EventDetailResponseDto>(eventKeys.detail(eventId))?.sessions ?? undefined) : undefined,
         initialDataUpdatedAt: () => (eventId ? queryClient.getQueryState(eventKeys.detail(eventId))?.dataUpdatedAt : undefined),
-        enabled: Boolean(eventId) && isAuthenticated && scheduleReadable,
+        enabled: Boolean(eventId) && isAuthenticated && (scheduleReadable || saveMyDateReadable),
     });
 }
 

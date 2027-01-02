@@ -77,3 +77,54 @@ describe('InvitationText', () => {
         expect(readText(store.getState().document, MESSAGE)).toBeDefined();
     });
 });
+
+describe('An empty text with a hint (KAN-294)', () => {
+    const PHONE: TextTarget = { kind: 'field', sectionId: 's-baby', path: 'babyName' };
+
+    function HintedText() {
+        const render = useEditableTextRenderer();
+        return <InvitationText render={render} target={PHONE} value="" hint="Phone" tag="p" className="text-block" style={{}} />;
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                disconnect() {}
+            },
+        );
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+    });
+
+    it('shows the host its hint, grey, and keeps it while the host types in it', () => {
+        const store = createInvitationEditorStore(SAMPLE_DOCUMENT);
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <InlineTextEditing store={store} document={SAMPLE_DOCUMENT} theme={SAMPLE_THEME}>
+                    <HintedText />
+                </InlineTextEditing>
+            </NextIntlClientProvider>,
+        );
+
+        const text = screen.getByRole('button', { name: 'Phone' });
+        expect(text).not.toHaveClass('smd-text-empty');
+        expect(text.querySelector('.smd-text-hint')).toHaveTextContent('Phone');
+
+        fireEvent.click(text);
+        const active = document.querySelector('.smd-text-active') as HTMLElement;
+        expect(active).toHaveClass('smd-text-hinted');
+        expect(active.style.getPropertyValue('--smd-hint')).toBe('"Phone"');
+    });
+
+    it('is left out of a guest page, which never has a hint', () => {
+        const { container } = render(<InvitationText target={PHONE} value="" tag="p" className="text-block" style={{}} />);
+        expect(container.textContent).toBe('');
+        expect(container.querySelector('.smd-text-hint')).toBeNull();
+    });
+});

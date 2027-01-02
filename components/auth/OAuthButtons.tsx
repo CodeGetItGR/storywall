@@ -5,12 +5,14 @@ import { useCallback } from 'react';
 
 import { useAppleIdSdk } from '@/hooks/useAppleIdSdk';
 import { useGoogleSignInButton } from '@/hooks/useGoogleSignInButton';
+import type { OAuthProfileName } from '@/lib/api/types';
+import { appleProfileName } from '@/lib/auth/appleSignIn';
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_OAUTH_GOOGLE_CLIENT_ID ?? '';
 const APPLE_CLIENT_ID = process.env.NEXT_PUBLIC_OAUTH_APPLE_CLIENT_ID ?? '';
 
 interface OAuthButtonsProps {
-    onSignIn: (provider: 'GOOGLE' | 'APPLE', idToken: string) => Promise<void>;
+    onSignIn: (provider: 'GOOGLE' | 'APPLE', idToken: string, name?: OAuthProfileName) => Promise<void>;
     onError: (error: unknown) => void;
 }
 
@@ -47,7 +49,7 @@ export function OAuthButtons({ onSignIn, onError }: OAuthButtonsProps) {
 
         try {
             const result = await window.AppleID!.auth.signIn();
-            await onSignIn('APPLE', result.authorization.id_token);
+            await onSignIn('APPLE', result.authorization.id_token, appleProfileName(result));
         } catch (err) {
             onError(err);
         }
