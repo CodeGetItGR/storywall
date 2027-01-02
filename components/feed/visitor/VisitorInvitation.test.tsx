@@ -49,8 +49,10 @@ beforeEach(() => {
     server = fakeTrialServer();
     vi.clearAllMocks();
 });
-afterEach(() => {
+afterEach(async () => {
     cleanup();
+    // Leaving the page sends what is unsaved: without the server it would be tried again in the next test.
+    await settle(50);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     window.localStorage.clear();

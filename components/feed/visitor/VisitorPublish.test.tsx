@@ -104,8 +104,10 @@ beforeEach(() => {
     window.sessionStorage.clear();
     vi.clearAllMocks();
 });
-afterEach(() => {
+afterEach(async () => {
     cleanup();
+    // Leaving the page sends what is unsaved: without the server it would be tried again in the next test.
+    await settle(50);
     vi.unstubAllGlobals();
     forgetTrialKey('t-1');
 });
@@ -290,7 +292,9 @@ describe('the extras and the plan', () => {
         server.state.plans = [INV, INV_BOOK, ALL_PLAN];
         const book = () => within(dialog()).getByRole('checkbox', { name: new RegExp(en.PlanNames.products.WISHBOOK) });
         const books = () =>
-            (server.trials.get('t-1')!.document as { sections: { data: { module?: string } }[] }).sections.filter(({ data }) => data.module === 'wishbook');
+            (server.trials.get('t-1')!.document as { sections: { data: { module?: string } }[] }).sections.filter(
+                ({ data }) => data.module === 'wishbook',
+            );
         await open();
         await publishIt();
         fireEvent.click(book());
