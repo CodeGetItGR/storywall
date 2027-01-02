@@ -1,11 +1,24 @@
 // lib/scrollContainer.test.ts
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { scrollAppToTop } from '@/lib/scrollContainer';
+import { scrollAppTo, scrollAppToTop } from '@/lib/scrollContainer';
 
 afterEach(() => {
     document.body.innerHTML = '';
     vi.restoreAllMocks();
+});
+
+describe('scrollAppTo', () => {
+    it('jumps there, whichever of the two scrolls', () => {
+        const main = document.createElement('main');
+        document.body.append(main);
+        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+        scrollAppTo(320);
+
+        expect(main.scrollTop).toBe(320);
+        expect(scrollTo).toHaveBeenCalledWith({ top: 320, behavior: 'instant' });
+    });
 });
 
 describe('scrollAppToTop', () => {

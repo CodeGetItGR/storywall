@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import type { InvitationElement } from '@/lib/invitation/elements';
-import { type RenderContext, sectionTextCtx, textStyleCss } from '@/lib/invitation/render';
+import { type RenderContext, resolveTextColor, sectionTextCtx, textStyleCss, themeLookTextColor } from '@/lib/invitation/render';
 import type { InvitationSection } from '@/lib/invitation/sections';
 
 // The cover of a new event's invitation in the theme's design (docs/superpowers/specs/2026-12-22-finished-look-design.md):
@@ -38,5 +38,14 @@ export function feedCoverLook(cover: InvitationSection, ctx: RenderContext): Fee
         joiner: { ...textStyleCss(joiner, { role: 'title', contrast: 'normal' }, textCtx), fontSize: `${(joinerSize / size).toFixed(3)}em` },
         above: pictures.filter(({ index }) => index < frame).map(({ element }) => element),
         below: pictures.filter(({ index }) => index > frame).map(({ element }) => element),
+    };
+}
+
+// The title's colour and font as plain values, for the openings, which are drawn outside the page.
+export function feedCoverText(cover: InvitationSection, ctx: RenderContext): { color: string; font: string } {
+    const own = ctx.themeLook && cover.type === 'feedCover' ? (cover.data.titleStyle ?? {}) : {};
+    return {
+        color: resolveTextColor('normal', own.color, sectionTextCtx(cover, 0, ctx)) ?? themeLookTextColor(cover, 0, ctx),
+        font: own.font && own.font !== 'inherit' ? own.font : ctx.titleFont,
     };
 }

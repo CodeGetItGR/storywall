@@ -26,7 +26,7 @@ import { useFeedEditorEnabled } from '@/providers/FeedEditorFlagProvider';
 type FeedModeEvent = Pick<EventDetailResponseDto, 'id' | 'status' | 'deletedAt' | 'modules' | 'schedule' | 'sessions' | 'capabilities' | 'suspended'>;
 
 // What the page opens on. expected: the best guess while the viewer's last pick isn't read yet, for the loading state.
-function useFeedOpening(event: FeedModeEvent | null) {
+function useFeedLanding(event: FeedModeEvent | null) {
     const enabled = useFeedEditorEnabled();
     // Before the event is paid its page is the invitation alone.
     const draft = enabled && isDraftWithInvitation(event);
@@ -48,13 +48,13 @@ function useFeedOpening(event: FeedModeEvent | null) {
 
 // The mode an event's feed is likely to open on, before the page itself is here. null: the event isn't known yet.
 export function useExpectedFeedMode(event: FeedModeEvent | null): FeedPageMode | null {
-    const { expected } = useFeedOpening(event);
+    const { expected } = useFeedLanding(event);
     return event && expected;
 }
 
 // Whether the page on screen is the Invitation of an event that also has Social Feed, for the menus around the page.
 export function useInvitationViewOpen(event: FeedModeEvent | null): boolean {
-    const { available, expected } = useFeedOpening(event);
+    const { available, expected } = useFeedLanding(event);
     const onFeedPage = isFeedRoute(usePathname());
     return onFeedPage && available && expected === 'invitation';
 }
@@ -63,7 +63,7 @@ export function useInvitationViewOpen(event: FeedModeEvent | null): boolean {
 // has the switch. mode: null while it isn't known yet (the server, the first client render), and always without the
 // switch. pageMode: what the page draws, null while it isn't known yet.
 export function useFeedMode(event: FeedModeEvent) {
-    const { available, fixed, opening, expected } = useFeedOpening(event);
+    const { available, fixed, opening, expected } = useFeedLanding(event);
     const pathname = usePathname();
     const [selected, setSelected] = useState<FeedMode | null>(null);
 

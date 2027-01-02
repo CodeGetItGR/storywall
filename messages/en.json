@@ -7108,6 +7108,18 @@
             "feed": "Photos and posts"
         }
     },
+    "InvitationOpening": {
+        "open": "Open invitation",
+        "hint": "Tap to open",
+        "skip": "Skip",
+        "again": "Watch the opening again",
+        "names": {
+            "envelope": "Envelope",
+            "doors": "Doors",
+            "bow": "Bow",
+            "glass": "Glass"
+        }
+    },
     "FeedModuleBlocks": {
         "galleryUpload": "Upload photos",
         "galleryUploadFirst": "Upload the first",

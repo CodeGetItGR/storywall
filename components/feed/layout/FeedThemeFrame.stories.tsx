@@ -70,6 +70,7 @@ function Page({ event, photo, mode }: PageProps) {
                     drawsMiddle: true,
                     rsvpMoves: true,
                     pageBackground: null,
+                    opening: null,
                     backdrop: null,
                     defaultLook: null,
                 }}

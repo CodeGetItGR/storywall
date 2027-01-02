@@ -210,6 +210,11 @@ describe('planThemeSwitch', () => {
         expect(planThemeSwitch(doc([SAMPLE_SECTIONS.footer]), NEW_TEMPLATE, OLD_IMAGES).resetsTextLook).toBe(false);
     });
 
+    it("keeps the host's opening, which is not part of a theme's look", () => {
+        const host = doc([SAMPLE_SECTIONS.footer], 'theme-1', { textColor: '#ff0000', opening: 'none' });
+        expect(planThemeSwitch(host, NEW_TEMPLATE, OLD_IMAGES).document.overrides).toEqual({ opening: 'none' });
+    });
+
     it('pairs sections that may repeat in order, and gives extra ones the last look', () => {
         const host = doc([SAMPLE_SECTIONS.photo, { ...SAMPLE_SECTIONS.photo, id: 's-photo-2' }, SAMPLE_SECTIONS.footer]);
 
